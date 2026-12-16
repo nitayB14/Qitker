@@ -148,7 +148,8 @@ python -B Examples/EX3_advanced_grover.py
 | [Advanced Grover search](https://github.com/nitayB14/Qitker/blob/main/Examples/EX3_advanced_grover.py) | [D3](https://github.com/nitayB14/Qitker/blob/main/Documentation/English/D3_advanced_grover.md) | Qiskit Aer simulation, circuit drawing, and a Matplotlib histogram |
 | [Sudoku with QAOA](https://github.com/nitayB14/Qitker/blob/main/Examples/EX4_sudoku3x3.py) | [D4](https://github.com/nitayB14/Qitker/blob/main/Documentation/English/D4_sudoku3x3.md) | Qiskit Aer simulation and SciPy optimization |
 
+- [Running all correctness tests and checking benchmark syntax](https://github.com/nitayB14/Qitker/blob/main/version_testing/README.md)
 - [Frontend tests](https://github.com/nitayB14/Qitker/blob/main/version_testing/Frontend/README.md)
-- [Backend tests](https://github.com/nitayB14/Qitker/blob/main/version_testing/Backend/README.md)
+- [Anyonic backend tests](https://github.com/nitayB14/Qitker/blob/main/version_testing/Backends/Anyons/README.md)
 
 Licensed under the [MIT License](https://github.com/nitayB14/Qitker/blob/main/LICENSE).

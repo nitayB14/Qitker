@@ -3,8 +3,8 @@
 from qitker.QuantumMath.constant import math_constant
 import numpy as np
 
-from qitker.anyons.FusionBasis import FusionBasis
-from qitker.anyons.Anyon import Charge
+from qitker.backends.anyons.FusionBasis import FusionBasis
+from qitker.backends.anyons.Anyon import Charge
 
 fibonacciConst = math_constant()
 

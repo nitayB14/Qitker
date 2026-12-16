@@ -11,7 +11,7 @@ from ctypes import Structure
 
 import numpy as np
 from qitker.compiler import qubit
-from qitker.parser import execution
+from qitker.backends.anyons.parser import execution
 from qitker.compiler.reporter.reporterObject import reporterObject
 from qitker.ExportCode.exportCode import export_to
 from qitker.compiler.operations.operation import operation

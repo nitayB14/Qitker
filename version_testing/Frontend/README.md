@@ -1,6 +1,6 @@
 # Qitker Frontend Correctness Tests
 
-This directory contains 36 correctness tests for Qitker's frontend, covering everything from qubit and register creation to exporting a complete algorithm to Qiskit.
+This directory contains 37 correctness tests for Qitker's frontend, covering everything from qubit and register creation to exporting a complete algorithm to Qiskit.
 
 The tests use deterministic assertions and statevector or unitary comparisons against Qiskit. They do not depend on shots, plotting, or Qitker's anyonic execution engine.
 
@@ -54,6 +54,7 @@ The tests use deterministic assertions and statevector or unitary comparisons ag
 - [T34_qiskit_export_complete.py](https://github.com/nitayB14/Qitker/blob/main/version_testing/Frontend/T34_qiskit_export_complete.py) - Verifies all currently supported operation families together in one exported Qiskit circuit.
 - [T35_full_grover_register_equality.py](https://github.com/nitayB14/Qitker/blob/main/version_testing/Frontend/T35_full_grover_register_equality.py) - Runs a complete Grover search with a register-equality oracle and verifies the result, phases, and clean workspace.
 - [T36_equality_operator.py](https://github.com/nitayB14/Qitker/blob/main/version_testing/Frontend/T36_equality_operator.py) - Verifies that `==` on qubits and whole registers creates controlled-gate conditions, including register comparisons with bitstring and integer patterns.
+- [T37_equality_condition_syntax.py](T37_equality_condition_syntax.py) - Checks symbolic equality against explicit controls and patterns, including rotations, ancillas, validation, and object identity.
 
 Use `==` with `qubit` or whole `qRegister` objects. Register slices and list literals are Python lists; pass them as separate `control` and `where` arguments instead of comparing them with `==`.
 
@@ -63,17 +64,22 @@ Use `==` with `qubit` or whole `qRegister` objects. Register slices and list lit
 
 ## Running the Tests
 
-Every test can run independently without `pytest`:
+Run these PowerShell commands from the repository root. The first line gives the checkout priority over installed versions of Qitker for this session.
 
 ```powershell
+$env:PYTHONPATH = (Get-Location).Path + [IO.Path]::PathSeparator + $env:PYTHONPATH
 python -B version_testing/Frontend/T1_qubit_creation.py
 ```
 
-Run all 36 tests in numerical order with PowerShell:
+Run all 37 tests in numerical order in the same session.
 
 ```powershell
-$tests = Get-ChildItem version_testing/Frontend/T*.py | Sort-Object { [int]([regex]::Match($_.BaseName, '^T(\d+)').Groups[1].Value) }
-foreach ($test in $tests) { python -B $test.FullName; if ($LASTEXITCODE -ne 0) { break } }
+$tests = Get-ChildItem version_testing/Frontend -Filter 'T*.py' -File |
+    Sort-Object { [int]([regex]::Match($_.BaseName, '^T(\d+)').Groups[1].Value) }
+foreach ($test in $tests) {
+    python -B $test.FullName
+    if ($LASTEXITCODE -ne 0) { throw "Failed $($test.Name)" }
+}
 ```
 
-A successful run prints `PASS` from all 36 test files.
+A successful run prints `PASS` from all 37 test files.
