@@ -26,6 +26,12 @@ class BackendSelectionTests(unittest.TestCase):
                 self.assertEqual(report.getStructure(), initial_tree)
                 self.assertEqual(report.getPercentageOpbject(), {"0": 3})
 
+    def test_explicit_statevector(self):
+        for name in ("statevector", "StateVector", "STATEVECTOR", "  StateVector  "):
+            with self.subTest(backend=name):
+                self.assertEqual(self.circ.execute(backend=name).tolist(), [1, 0])
+                self.assertEqual(self.circ.measure(3, backend=name).getCounts(), {"0": 3})
+
     def test_fresh_execution_for_each_call(self):
         self.circ.execute()
         for run in (self.circ.execute, self.circ.measure, self.circ.measure):
@@ -40,20 +46,21 @@ class BackendSelectionTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             self.circ.measure(3, "anyons")
 
-    def test_invalid_and_unavailable_backends(self):
+    def test_invalid_backends(self):
         cases = (
             (None, TypeError),
             (123, TypeError),
             ("unknown", ValueError),
             ("  ", ValueError),
-            ("statevector", NotImplementedError),
-            (" StateVector ", NotImplementedError),
         )
         for run in (self.circ.execute, self.circ.measure):
             for name, error in cases:
                 with self.subTest(method=run.__name__, backend=name):
-                    with self.assertRaises(error):
+                    with self.assertRaises(error) as raised:
                         run(backend=name)
+                    if error is ValueError:
+                        self.assertIn("anyons", str(raised.exception))
+                        self.assertIn("statevector", str(raised.exception))
                     self.assertIsNone(self.circ._ex)
 
 

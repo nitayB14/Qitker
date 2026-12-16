@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 
-def check_first_use(first_method):
+def check_first_use(backend, first_method):
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
     database_reads = []
 
@@ -32,7 +32,7 @@ def check_first_use(first_method):
     circ.exportCircuit("qiskit")
     assert_unloaded()
 
-    for name, error in (("unknown", ValueError), ("statevector", NotImplementedError)):
+    for name, error in (("unknown", ValueError), (None, TypeError)):
         try:
             circ.measure(1, backend=name)
         except error:
@@ -40,28 +40,43 @@ def check_first_use(first_method):
         else:
             raise AssertionError(f"Unexpected execution for {name!r}")
 
-    if first_method == "execute":
-        circ.execute()
-    else:
-        circ.measure(1, backend="anyons")
+    def assert_only_selected_backend():
+        if backend == "statevector":
+            assert "qitker.backends.statevector.execution" in sys.modules
+            assert "qitker.backends.anyons" not in sys.modules
+            assert "qitker.QuantumMath.HilbertSpace" not in sys.modules
+            assert "qitker.QuantumMath.constant" not in sys.modules
+            assert "qitker.compiler.reporter.reporterObject" not in sys.modules
+            assert not database_reads
+        else:
+            assert "qitker.backends.anyons.parser.execution" in sys.modules
+            assert "qitker.backends.statevector" not in sys.modules
+            assert len(database_reads) == 1
 
-    assert "qitker.backends.anyons.parser.execution" in sys.modules
-    assert len(database_reads) == 1
-    circ.execute(backend="anyons")
-    circ.measure(1)
-    assert len(database_reads) == 1
-    assert "qitker.backends.statevector" not in sys.modules
+    if first_method == "execute":
+        if backend == "anyons":
+            circ.execute()
+        else:
+            circ.execute(backend=backend)
+    else:
+        circ.measure(1, backend=backend)
+    assert_only_selected_backend()
+
+    circ.execute(backend=backend)
+    circ.measure(1, backend=backend)
+    assert_only_selected_backend()
 
 
 def test_lazy_loading():
     # Each entry point must be the first to load the backend in its process.
-    for method in ("execute", "measure"):
-        subprocess.run([sys.executable, "-B", __file__, method], check=True)
+    for backend in ("anyons", "statevector"):
+        for method in ("execute", "measure"):
+            subprocess.run([sys.executable, "-B", __file__, backend, method], check=True)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 2:
-        check_first_use(sys.argv[1])
+    if len(sys.argv) == 3:
+        check_first_use(sys.argv[1], sys.argv[2])
     else:
         test_lazy_loading()
         print("T2_lazy_loading: PASS")

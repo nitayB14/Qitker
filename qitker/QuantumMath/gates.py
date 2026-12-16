@@ -1,5 +1,7 @@
 """Ideal single-qubit gates in the computational basis (|0>, |1>)."""
 
+from numbers import Real
+
 import numpy as np
 
 
@@ -47,3 +49,33 @@ GATE_MATRICES = {
     "S": S,
     "T": T,
 }
+
+
+def _rotation(pauli: np.ndarray, angle: Real) -> np.ndarray:
+    """Compute exp(-i * angle * pauli / 2), preserving the full phase."""
+    if isinstance(angle, bool) or not isinstance(angle, Real):
+        raise TypeError("angle must be a real scalar in radians.")
+    try:
+        radians = float(angle)
+    except OverflowError as exc:
+        raise ValueError("angle is outside the floating-point range.") from exc
+    if not np.isfinite(radians):
+        raise ValueError("angle must be finite.")
+
+    half = radians / 2
+    return np.cos(half) * I - 1j * np.sin(half) * pauli
+
+
+def RX(angle: Real) -> np.ndarray:
+    """Return the 2x2 X-axis rotation matrix for a real angle in radians."""
+    return _rotation(X, angle)
+
+
+def RY(angle: Real) -> np.ndarray:
+    """Return the 2x2 Y-axis rotation matrix for a real angle in radians."""
+    return _rotation(Y, angle)
+
+
+def RZ(angle: Real) -> np.ndarray:
+    """Return the 2x2 Z-axis rotation matrix for a real angle in radians."""
+    return _rotation(Z, angle)

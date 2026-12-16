@@ -13,6 +13,8 @@ def create_execution(backend, circuit):
         return execution(circuit)
 
     if name == "statevector":
-        raise NotImplementedError("The statevector backend is not implemented yet.")
+        from qitker.backends.statevector.execution import execution
 
-    raise ValueError(f"Unknown backend: {backend!r}. Available backend: 'anyons'.")
+        return execution(circuit)
+
+    raise ValueError(f"Unknown backend: {backend!r}. Available backends: 'anyons', 'statevector'.")
