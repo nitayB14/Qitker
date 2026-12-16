@@ -1,8 +1,9 @@
 """Physical and ideal statevectors, fusion transforms, and measurement sampling."""
 
-from qitker.QuantumMath.constant import math_constant
 import numpy as np
 
+from qitker.QuantumMath import gates
+from qitker.QuantumMath.constant import math_constant
 from qitker.backends.anyons.FusionBasis import FusionBasis
 from qitker.backends.anyons.Anyon import Charge
 
@@ -43,8 +44,8 @@ class HilbertSpace:
 
 
 
-        self.local_braid_operators = [fibonacciConst.I.copy() for _ in range(self.qubits_num)]
-        self.local_ideal_operators = [fibonacciConst.I.copy() for _ in range(self.qubits_num)]
+        self.local_braid_operators = [gates.I.copy() for _ in range(self.qubits_num)]
+        self.local_ideal_operators = [gates.I.copy() for _ in range(self.qubits_num)]
 
         self.ideal_operations = []
 
@@ -398,13 +399,13 @@ class HilbertSpace:
 
         gate_name = gate_name.upper()
 
-        if gate_name not in fibonacciConst.GATE_MATRICES:
+        if gate_name not in gates.GATE_MATRICES:
             raise ValueError(
                 f"{gate_name} is not supported by the Qitker V1 backend. "
                 "Export the circuit to use another backend."
             )
 
-        return fibonacciConst.GATE_MATRICES[gate_name]
+        return gates.GATE_MATRICES[gate_name]
 
 
     def state_fidelity(self) -> float:

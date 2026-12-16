@@ -2,6 +2,9 @@
 
 import numpy as np
 
+from qitker.QuantumMath import gates
+
+
 class math_constant():
     """Group the Fibonacci F/R matrices and ideal gate matrices."""
     
@@ -64,70 +67,12 @@ class math_constant():
     }
 
 
-    # Hadamard gate.
-    # Type: np.ndarray (2x2, complex)
-    # Represents: Maps basis states to superpositions.
-    H = (1/np.sqrt(2)) * np.array([
-        [1, 1],
-        [1, -1]
-    ], dtype=complex)
-
-    # Pauli-X gate.
-    # Type: np.ndarray (2x2, complex)
-    # Represents: Bit-flip operation.
-    X = np.array([
-        [0, 1],
-        [1, 0]
-    ], dtype=complex)
-
-    # Pauli-Y gate.
-    # Type: np.ndarray (2x2, complex)
-    # Represents: Bit-flip combined with phase flip.
-    Y = np.array([
-        [0, -1j],
-        [1j, 0]
-    ], dtype=complex)
-
-    # Pauli-Z gate.
-    # Type: np.ndarray (2x2, complex)
-    # Represents: Phase-flip operation.
-    Z = np.array([
-        [1, 0],
-        [0, -1]
-    ], dtype=complex)
-
-    # Phase (S) gate.
-    # Type: np.ndarray (2x2, complex)
-    # Represents: Applies a π/2 phase to |1⟩.
-    S = np.array([
-        [1, 0],
-        [0, 1j]
-    ], dtype=complex)
-
-    # T gate.
-    # Type: np.ndarray (2x2, complex)
-    # Represents: Applies a π/4 phase to |1⟩.
-    T = np.array([
-        [1, 0],
-        [0, np.exp(1j*np.pi/4)]
-    ], dtype=complex)
-
-    # I gate.
-    # Type: np.ndarray (2x2, complex)
-    # Represents: Applies identity gate.
-    I = np.array([
-        [1, 0],
-        [0, 1]
-    ], dtype=complex)
-
-
-    # Map gate names to their ideal single-qubit matrices.
-    GATE_MATRICES = {
-    "I": I,
-    "H": H,
-    "X": X,
-    "Y": Y,
-    "Z": Z,
-    "S": S,
-    "T": T,
-}
+    # Keep the existing math_constant API backed by the shared gate matrices.
+    I = gates.I
+    H = gates.H
+    X = gates.X
+    Y = gates.Y
+    Z = gates.Z
+    S = gates.S
+    T = gates.T
+    GATE_MATRICES = gates.GATE_MATRICES

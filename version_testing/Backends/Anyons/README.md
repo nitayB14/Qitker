@@ -1,6 +1,6 @@
 # Qitker Anyonic Backend Tests
 
-The 21 scripts in this suite cover Fibonacci fusion, physical braiding, caching, and execution through the circuit API. See the [testing overview](../../README.md) for the full test command and the separate performance benchmark.
+The 22 scripts in this suite cover Fibonacci fusion, physical braiding, caching, and execution through the circuit API. See the [testing overview](../../README.md) for the full test command and the separate performance benchmark.
 
 ## Part A - Fusion Space and Leakage
 
@@ -31,6 +31,7 @@ The 21 scripts in this suite cover Fibonacci fusion, physical braiding, caching,
 - [T19_cache_behavior.py](T19_cache_behavior.py) - Checks cache ownership, statistics, enabled and disabled behavior, physical equivalence, and rejection of foreign basis objects.
 - [T20_barrier_execution.py](T20_barrier_execution.py) - Checks that barriers preserve the physical state and measurement results and do not count as gates or braids.
 - [T21_controlled_gate_execution.py](T21_controlled_gate_execution.py) - Checks gates with one or two controls, routing, fidelity, leakage, and measurement reports.
+- [T22_anyonic_report.py](T22_anyonic_report.py) - Checks report compatibility, initial and final fusion trees, physical metrics, sampled leakage, and selection when every shot leaks.
 
 ## Running the Tests
 
@@ -40,7 +41,7 @@ Run a single script from the repository root with Python, NumPy, and Qiskit avai
 python -B version_testing/Backends/Anyons/T1_fusion_rules.py
 ```
 
-Run all 21 scripts in numerical order with PowerShell.
+Run all 22 scripts in numerical order with PowerShell.
 
 ```powershell
 $tests = Get-ChildItem version_testing/Backends/Anyons -Filter 'T*.py' -File |

@@ -4,6 +4,7 @@ import numpy as np
 from qitker.backends.anyons.parser.sequenceOperation import sequenceOperation
 from qitker.backends.anyons.FusionSystem import FusionSystem
 from qitker.backends.anyons.parser import routing
+from qitker.backends.anyons.reporterObject import AnyonicReport
 
 
 seqOp = sequenceOperation()
@@ -17,6 +18,7 @@ class execution:
     Attributes:
         _circuit: The circuit whose operations will be executed.
         _fusionSystem: The anyonic system used for this execution.
+        _initial_structure: Fusion tree IDs before the first recorded gate.
         _braidsNumber: Number of braids applied, including routing braids.
     """
 
@@ -35,6 +37,7 @@ class execution:
         
         self._circuit = circuit
         self._fusionSystem = FusionSystem(self._circuit.getQubitsNumber())
+        self._initial_structure = self._fusionSystem.tree.to_ids()
 
 
 
@@ -45,6 +48,9 @@ class execution:
         Processes operations in order and skips barriers. For each gate,
         updates the ideal logical state and then applies its physical
         braid sequence through applyGate().
+
+        Returns:
+            The initial fusion tree as a nested tuple of anyon IDs.
 
         Raises:
             NotImplementedError: If a gate has more than two controls,
@@ -77,6 +83,7 @@ class execution:
             self._fusionSystem.addOperationToIdealMatrix(operation)
             self.applyGate(operation)
 
+        return self._initial_structure
 
     
     def applyGate(self, opType):
@@ -195,6 +202,27 @@ class execution:
         """
 
         return self._fusionSystem.hilbertSpace.run_measurements(shots=shots)
+
+    def get_state_vector(self) -> np.ndarray:
+        """Return the full physical state in fusion-basis order."""
+        return self._fusionSystem.hilbertSpace.get_state_vector()
+
+    def build_report(self, *, counts, shots, total_gates, execution_time) -> AnyonicReport:
+        """Combine filtered circuit counts with the details of this anyonic run."""
+        return AnyonicReport(
+            structure=self._initial_structure,
+            final_structure=self._fusionSystem.tree.to_ids(),
+            anyonMove=self._fusionSystem.get_operation_history(),
+            totalGates=total_gates,
+            totalBraids=self._braidsNumber,
+            shotsNumber=shots,
+            outputStateFidelity=self.getFidelity(),
+            percentage=counts,
+            finalStateVector=self.get_state_vector(),
+            leakageProbability=self.getLeakageProbability(),
+            executionTime=execution_time,
+            ownerCircuit=self._circuit,
+        )
     
 
     def getLeakageProbability(self):

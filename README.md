@@ -75,9 +75,30 @@ baruch.flipIf(aliza)
 
 result = party.measure(shots=1024)
 print(result)
+print(result.getCounts())
 ```
 
-`measure()` executes the circuit through Qitker's anyonic backend and returns a report containing measurements, fidelity, and leakage.
+`measure()` returns a `MeasurementResult` with observed shot counts, ranked outcomes, and the full state vector. Use `getCounts()` for the counts dictionary and `getOutcome()` for the most frequent measured bitstring. The original `getPercentageOpbject()` spelling still returns the same dictionary.
+
+The default backend returns an `AnyonicReport` that adds fidelity, leakage, and braid history. Sampled `LEAKAGE` counts contribute to percentages and are excluded from ranking. `getLeakageProbability()` uses the physical state. Use `getInitialStructure()` and `getFinalStructure()` to inspect the fusion tree before and after execution. The existing `getStructure()` returns the initial tree, as does `party.execute()` when running without sampling.
+
+`execute()` and `measure()` default to `"anyons"`. You can select the backend for a single call with `party.execute(backend="anyons")` or `party.measure(1024, backend="anyons")`. Names are case-insensitive and surrounding whitespace is ignored. The name `"statevector"` is reserved and currently raises `NotImplementedError`.
+
+Qitker loads the anyonic engine and its braid database on the first anyonic run. Later runs reuse the database and start with a fresh quantum state. Circuit construction and Qiskit export work independently of the engine.
+
+## Backend execution interface
+
+`backends/loader.py` selects the backend and creates a fresh execution for each call. The circuit owns the operation records, measures execution time, counts gates, filters sampled bits, and tracks the selected outcome. Each backend owns its state, gate implementation, sampling, and report construction.
+
+| Execution method | Responsibility |
+| --- | --- |
+| `__init__(circuit)` | Initialize a fresh state for the circuit's qubits. |
+| `convert()` | Read `circuit.getOperationVector()` in order, skip barriers, and apply the gates. The circuit forwards the return value through `execute()`. |
+| `measure(shots)` | Return full-width shot counts with qubit 0 on the left. The circuit filters unmeasured positions and preserves backend labels. |
+| `get_state_vector()` | Return the full state vector in the backend's basis. |
+| `build_report(*, counts, shots, total_gates, execution_time)` | Combine filtered counts and execution details into a `MeasurementResult` or a backend-specific subclass. |
+
+Backends share the operation records, `compiler/reporter/measurementResult.py`, and the ideal matrices in `QuantumMath/gates.py`. Copy a matrix before modifying it. Each backend should run independently of the others. The anyonic implementation owns the fusion model, braid database, and physical report. Its dependencies include `QuantumMath/HilbertSpace.py` and `QuantumMath/constant.py`. The legacy `compiler/reporter/reporterObject.py` import also points to the anyonic report.
 
 ## Export to Qiskit
 
@@ -150,6 +171,7 @@ python -B Examples/EX3_advanced_grover.py
 
 - [Running all correctness tests and checking benchmark syntax](https://github.com/nitayB14/Qitker/blob/main/version_testing/README.md)
 - [Frontend tests](https://github.com/nitayB14/Qitker/blob/main/version_testing/Frontend/README.md)
+- [Backend selection, execution, and measurement result tests](https://github.com/nitayB14/Qitker/blob/main/version_testing/Backends/Common/README.md)
 - [Anyonic backend tests](https://github.com/nitayB14/Qitker/blob/main/version_testing/Backends/Anyons/README.md)
 
 Licensed under the [MIT License](https://github.com/nitayB14/Qitker/blob/main/LICENSE).

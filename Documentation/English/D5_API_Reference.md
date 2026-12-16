@@ -1102,8 +1102,10 @@ The methods in this chapter run Qitker's anyonic simulator. They compare the phy
 
 | Method | Behavior | Return value |
 | --- | --- | --- |
-| `network.execute()` | Creates a fresh anyonic execution and applies the recorded circuit. Does not sample outcomes or create a measurement report. | `None` |
-| `network.measure(shots=1024)` | Executes the circuit, samples its final state, filters the measured qubits, and creates a report. | A `reporterObject` instance. |
+| `network.execute(*, backend="anyons")` | Applies the recorded circuit without sampling or creating a report. | The initial fusion tree for the anyonic backend. |
+| `network.measure(shots=1024, *, backend="anyons")` | Executes the circuit, samples its final state, and filters the measured qubits. | A `MeasurementResult`. The anyonic backend returns its subclass `AnyonicReport`. |
+
+The backend choice applies to one call. The default `"anyons"` backend is currently the only implemented engine. Selecting `"statevector"` raises `NotImplementedError`.
 
 Use `measure()` when you want results; calling `execute()` immediately before it would execute the circuit twice. Each call starts a new simulation from the logical all-zero state and applies the recorded operations, including any initialization X gates. It does not continue from a previous sampled outcome.
 
@@ -1126,12 +1128,12 @@ This prints the report for an approximate anyonic Bell-state preparation. `shots
 ### 5.2 Counts, measured qubits, and shots
 
 ```python
-counts = result.getPercentageOpbject()
+counts = result.getCounts()
 print(counts)
 print(result.getPercentage())
 ```
 
-The spelling `getPercentageOpbject` is the current API name. It returns a dictionary mapping bitstrings to integer **shot counts**, not percentages. `getPercentage()` returns formatted text with counts and percentages; its rows are ordered by binary value, followed by `LEAKAGE` when present.
+`getCounts()` maps observed outcomes to integer **shot counts**. The original `getPercentageOpbject()` spelling returns the same dictionary. `getPercentage()` formats the counts and percentages in binary order, followed by backend labels such as `LEAKAGE`.
 
 For an outcome $b$ and $N$ shots, the empirical probability is $\widehat p(b)=\text{counts}[b]/N$. Only observed outcomes appear in the dictionary; use `counts.get(bitstring, 0)` when an outcome may be absent. Counts sum to the requested number of shots, including any `LEAKAGE` count. Percentages use this same total, rather than only the non-leakage shots.
 
@@ -1154,7 +1156,7 @@ More shots reduce sampling fluctuations, typically at a rate proportional to $1/
 | `register.getValue()` | Interprets that register bitstring as a binary integer. | `int`. |
 | `network.getSelectedValue(q)` | Circuit-level accessor used by `q.getValue()`. Supply a measured qubit belonging to this circuit. | Integer `0` or `1`. |
 
-Ranking starts at 1, sorts by descending shot count, excludes `LEAKAGE`, and breaks ties by the smaller binary integer. It ranks the outcomes actually observed, not all possible bitstrings. Selection does not validate whether an outcome solves the algorithm's problem.
+Ranking starts at 1 and includes only observed, nonempty binary strings. Higher shot counts come first, with ties going to the smaller binary integer. Backend labels such as `LEAKAGE` are excluded. Selection does not validate whether an outcome solves the algorithm's problem.
 
 Continuing the Bell example:
 
@@ -1175,22 +1177,31 @@ Neither selecting an outcome nor calling `getValue()` performs another measureme
 
 ### 5.4 Measurement report API
 
-Obtain the report from `measure()`; it is not one of the three classes imported from the package root. Besides the outcome methods above, it provides:
+Obtain the report from `measure()`. The shared `MeasurementResult` provides the selection methods above and the following accessors.
 
 | Method | Return type | Meaning |
 | --- | --- | --- |
-| `getPercentageOpbject()` | `dict[str, int]` | Observed outcome counts, possibly including `"LEAKAGE"`. |
+| `getCounts()` | `dict[str, int]` | Observed shot counts, including any backend labels. |
+| `getPercentageOpbject()` | `dict[str, int]` | Compatibility alias for `getCounts()`. |
 | `getPercentage()` | `str` | Formatted counts and percentages. |
 | `getShotsNumber()` | `int` for ordinary integer input | Requested number of samples. |
+| `getTotalGates()` | `int` | Recorded logical operations including initialization and expanded constructions, excluding barriers. |
+| `getExecutionTime()` | `float` | Elapsed seconds for execution and sampling, before output filtering and report construction. |
+| `getFinalStateVector()` | Complex NumPy array | Full state in the backend's basis. The anyonic backend uses the physical fusion basis, which can have more than $2^n$ entries. |
+| `report(debug=False)` | `str` | Full report text. Debug mode includes the state vector and any backend details. |
+
+`AnyonicReport` adds the following methods. The original import `from qitker.compiler.reporter.reporterObject import reporterObject` still refers to this class.
+
+| Method | Return type | Meaning |
+| --- | --- | --- |
 | `getFidelity()` | `str` | Output-state fidelity formatted as a percentage with six decimal places, such as `"99.950000%"`. |
 | `getLeakageProbability()` | `float` | State-derived leakage probability from 0 to 1. |
 | `getNumberOfAnyons()` | `int` | Four times the circuit's total qubit count, including helpers. |
-| `getTotalGates()` | `int` | Recorded logical operations excluding barriers; includes initialization and expanded constructions. |
-| `getTotalBraids()` | `int` | Executed braid-generator applications, including routing and inverse routing. This is not the number of low-level F/R steps. |
-| `getExecutionTime()` | `float` | Elapsed seconds for execution and sampling, before output filtering and report construction. |
-| `getFinalStateVector()` | Complex NumPy array | Full physical fusion-basis statevector before outcome filtering. It is not a logical vector of length $2^n$ in general. |
+| `getTotalBraids()` | `int` | Executed braid-generator applications, including routing and inverse routing. |
 | `getAnyonMove()` | `str` | Formatted physical operation history. |
-| `report(debug=False)` | `str` | Full report text; `debug=True` also includes operation history and the physical statevector. |
+| `getInitialStructure()` | Nested tuple | Fusion tree before the first recorded gate. |
+| `getStructure()` | Nested tuple | Compatibility alias for `getInitialStructure()`. |
+| `getFinalStructure()` | Nested tuple | Fusion tree after all gates. See the [structure example](#76-structure). |
 
 ```python
 print(result.report(debug=False))  # Same report content as print(result).
@@ -1238,7 +1249,7 @@ $$
 `getLeakageProbability()` returns this state-derived probability. In contrast, `counts.get("LEAKAGE", 0) / shots` is its empirical estimate from a finite sample. A run may observe no leaked shots even when $L>0$.
 
 ```python
-counts = result.getPercentageOpbject()
+counts = result.getCounts()
 predicted = result.getLeakageProbability()
 observed = counts.get("LEAKAGE", 0) / result.getShotsNumber()
 print(f"State-derived leakage: {predicted:.2%}")
@@ -1449,7 +1460,7 @@ register_value = int(register_bits, 2)
 print(first_value, register_bits, register_value)
 ```
 
-The register decoding assumes every qubit in that register was measured. An external counts dictionary is not a `reporterObject`: it has no `selectResult()` method. The mapping above does not populate Qitker's internal selection. Calls to `data.getValue()` cannot read this Aer run; they either fail for lack of a selected Qitker result or read a previously selected Qitker result if one exists.
+The register decoding assumes every qubit in that register was measured. An external counts dictionary has no `selectResult()` method. The mapping above leaves Qitker's internal selection unchanged. Calls to `data.getValue()` either read a previously selected Qitker result or fail if no result is selected.
 
 Reversing an entire string is appropriate for the single classical register and mapping produced here. If you add classical registers, change measurement destinations, or receive keys containing register separators, decode according to that revised layout. Also distinguish counts ordering from statevector ordering: a statevector describes all quantum wires, including helpers, rather than only the selected classical bits.
 
@@ -1524,7 +1535,7 @@ Obtain a measurement report through `measure()` rather than constructing one man
 | `barrier()` | `None`; adds a full-circuit barrier. | [Barrier](#34-barrier) |
 | `details()` | `None`; prints circuit metadata and diagram. | [Text information](#35-drawing-and-text-information) |
 | `draw()` | `None`; prints the text circuit diagram. | [Drawing](#35-drawing-and-text-information) |
-| `execute()` | `None`; performs a fresh anyonic execution without sampling. | [Execution](#51-execution) |
+| `execute(*, backend="anyons")` | Initial fusion tree for the anyonic backend, without sampling. | [Execution](#51-execution) |
 | `exportCircuit(name)` | A new Qiskit `QuantumCircuit` for `name="qiskit"`. | [Export](#61-export) |
 | `filtered(measureOutput)` | A new counts dictionary retaining selected bits and leakage. Internal measurement helper. | [Technical appendix](#77-internals) |
 | `getIndex(qubit)` | The qubit's circuit-wide index. | [Circuit inspection](#36-inspecting-circuit-structure) |
@@ -1534,7 +1545,7 @@ Obtain a measurement report through `measure()` rather than constructing one man
 | `getQubitsNumber()` | Total qubit count, including helpers. | [Circuit inspection](#36-inspecting-circuit-structure) |
 | `getQubitsNumberToMeasure()` | Count of qubits marked for measurement. | [Circuit inspection](#36-inspecting-circuit-structure) |
 | `getSelectedValue(currentQubit)` | Integer bit from the selected measurement outcome. | [Selection and values](#53-selection) |
-| `measure(shots=1024)` | A new measurement report from anyonic execution. | [Measurement](#51-execution) |
+| `measure(shots=1024, *, backend="anyons")` | A fresh measurement result from the selected backend. | [Measurement](#51-execution) |
 
 <a id="73-shared-index"></a>
 
@@ -1618,21 +1629,24 @@ There is no `len(register)` implementation; use `len(register[:])`. Use `is` to 
 
 ### 7.6 Measurement report index
 
-The report returned by `network.measure()` exposes the following named methods, in alphabetical order:
+The default `AnyonicReport` includes both the shared [measurement result methods](#54-report) and the physical details listed here.
 
 | Signature | Return value / purpose | Reference |
 | --- | --- | --- |
 | `getAnyonMove()` | String containing formatted physical operation history. | [Report API](#54-report) |
+| `getCounts()` | Dictionary of observed shot counts. | [Counts](#52-counts) |
 | `getExecutionTime()` | Elapsed execution and sampling time in seconds. | [Report API](#54-report) |
 | `getFidelity()` | Output-state fidelity as formatted percentage text. | [Fidelity](#55-fidelity) |
 | `getFinalStateVector()` | Complex NumPy array in the full physical fusion basis. | [Report API](#54-report) |
+| `getFinalStructure()` | Fusion tree after all recorded gates. | [Structure details below](#76-structure) |
+| `getInitialStructure()` | Fusion tree before the first gate. | [Structure details below](#76-structure) |
 | `getLeakageProbability()` | State-derived leakage probability as a float. | [Leakage](#56-leakage) |
 | `getNumberOfAnyons()` | Total number of anyons: four per allocated qubit. | [Report API](#54-report) |
 | `getOutcome(rank=1)` | Ranked non-leakage bitstring, without selecting it. | [Selection](#53-selection) |
 | `getPercentage()` | Formatted shot counts and percentages. | [Counts](#52-counts) |
-| `getPercentageOpbject()` | Outcome-count dictionary; spelling preserved from the API. | [Counts](#52-counts) |
+| `getPercentageOpbject()` | Compatibility alias for `getCounts()`. | [Counts](#52-counts) |
 | `getShotsNumber()` | Requested shot count. | [Report API](#54-report) |
-| `getStructure()` | Nested tuple of anyon IDs describing the final fusion-tree topology. | [Structure details below](#76-structure) |
+| `getStructure()` | Compatibility alias for `getInitialStructure()`. | [Structure details below](#76-structure) |
 | `getTotalBraids()` | Executed braid-generator count, including routing. | [Report API](#54-report) |
 | `getTotalGates()` | Recorded logical gate count, excluding barriers. | [Report API](#54-report) |
 | `report(debug=False)` | Full report text. | [Report API](#54-report) |
@@ -1640,18 +1654,20 @@ The report returned by `network.measure()` exposes the following named methods, 
 
 <a id="76-structure"></a>
 
-**Fusion-tree structure.** `getStructure()` returns the nested tuple produced by the physical tree's `to_ids()` when the report is created. Integer leaves are anyon identities, not qubit indices, measured bits, or fusion-charge labels. For example, a one-qubit circuit with no gates has structure `((1, 2), (3, 4))`. Braiding can change the order and grouping represented by the final tree. The tuple describes topology; it does not contain state amplitudes or the complete fusion-basis labels needed to interpret every statevector entry.
+**Fusion-tree structure.** Each anyonic measurement records two snapshots of the tree as nested tuples of anyon IDs. `getStructure()` keeps its original behavior and returns the initial tree, just like `getInitialStructure()` and the anyonic `execute()` call. Braiding can change the order and grouping of the IDs. Use `getFinalStructure()` to see the result after all gates. The tuples describe topology only. Amplitudes and fusion-basis labels are separate data.
 
 ```python
 from qitker import circuit, qubit
 
 network = circuit()
-qubit(network)
+qubit(network).H()
 result = network.measure(shots=1)
-print(result.getStructure())  # ((1, 2), (3, 4)) for this no-gate example.
+assert result.getStructure() == result.getInitialStructure()
+print(result.getInitialStructure())  # ((1, 2), (3, 4))
+print(result.getFinalStructure())    # ((1, 3), (2, 4))
 ```
 
-The current `report(debug=True)` also includes this structure, followed by operation history and the physical statevector. Obtain these components separately through their getters when you need to process them rather than read the formatted report.
+`report(debug=True)` shows both trees, the operation history, and the physical statevector. A manually constructed legacy `reporterObject` without a final snapshot returns `None` from `getFinalStructure()`. Reports from `measure()` always include both snapshots on the anyonic backend.
 
 <a id="77-internals"></a>
 
@@ -1663,7 +1679,7 @@ The following hooks are callable on `circuit`, but ordinary programs should use 
 
 **`addOperation(op)` → `None`.** Appends an operation object to the NumPy operation vector and clears the current measurement and selection. It does not validate a gate name, target index, control list, or angle. Normal gate methods construct these records and perform the relevant frontend checks. Do not pass arbitrary gate strings, Qiskit gate objects, or records with invalid indices and expect this hook to validate or translate them.
 
-**`filtered(measureOutput)` → `dict[str, int]`.** Takes full-system Qitker-order counts, keeps the positions marked for measurement, merges equal retained keys, and preserves `"LEAKAGE"`. It returns a new dictionary without selecting a result, creating a report, or running a simulation. It raises `ValueError` if no qubits are marked for measurement. It assumes well-formed full-width input keys and counts; it is not a general input validator or an Aer bit-order converter. See [measurement filtering](#52-counts).
+**`filtered(measureOutput)` → `dict[str, int]`.** Takes full-system Qitker-order counts, keeps the positions marked for measurement, and merges equal retained bitstrings. Nonbinary backend labels such as `"LEAKAGE"` pass through unchanged. The method returns a new dictionary without selecting a result, creating a report, or running a simulation. It raises `ValueError` if no qubits are marked for measurement. It assumes well-formed full-width bitstrings and counts. See [measurement filtering](#52-counts).
 
 **Operation record types.** These are defined in `qitker.compiler.operations.opClasses`; they are not exported from the package root. `getOperationVector()` returns instances of these classes:
 

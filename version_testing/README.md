@@ -5,11 +5,12 @@ Each suite numbers its own correctness tests from `T1`. Performance benchmarks u
 | Suite | Scripts | Coverage |
 | --- | --- | --- |
 | [Frontend](Frontend/README.md) | T1–T37 | Circuit construction, register operations, symbolic conditions, and Qiskit export |
-| [Backends/Anyons](Backends/Anyons/README.md) | T1–T21 | Fusion, leakage, braiding, caching, and circuit execution |
+| [Backends/Common](Backends/Common/README.md) | T1–T7 | Backend selection, lazy loading, execution, results, isolation, and switching between backends |
+| [Backends/Anyons](Backends/Anyons/README.md) | T1–T22 | Fusion, leakage, braiding, caching, circuit execution, and anyonic reports |
 
 When adding tests for a new engine, use `Backends/<Engine>/` for correctness and `Benchmarks/<Engine>/` for performance. Place checks for shared behavior such as backend selection and result handling in `Backends/Common/`.
 
-## Run all 58 correctness tests
+## Run all 66 correctness tests
 
 Use PowerShell from the repository root with Python 3.11 or newer, NumPy, and Qiskit installed. This command gives the local checkout priority over installed versions of Qitker and runs each test script in a separate process. It stops at the first failure.
 
