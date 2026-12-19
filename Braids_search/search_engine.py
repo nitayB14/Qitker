@@ -14,7 +14,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from qitker.anyons.FusionSystem import FusionSystem
+from qitker.backends.anyons.FusionSystem import FusionSystem
 from qitker.QuantumMath.constant import math_constant
 
 
@@ -27,6 +27,7 @@ class braid_searching:
     """
 
     def __init__(self, qubits_num, gate, target, controllers=()):
+        """Validate the qubits and prepare the target matrix and braid generators."""
         self.qubits_num = qubits_num
         self.gate = gate
         self.target = target

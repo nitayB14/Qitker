@@ -25,4 +25,4 @@ include = ["qitker", "qitker.*"]
 namespaces = true
 
 [tool.setuptools.package-data]
-"qitker.parser" = ["braid_sequences.json"]
+"qitker.backends.anyons.parser" = ["braid_sequences.json"]

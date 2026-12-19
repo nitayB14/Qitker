@@ -1,3 +1,5 @@
+"""Record circuit operations and run them on the selected backend."""
+
 #==============================================
 #        Fibonacci Anyons Quantum DSL 
 #==============================================
@@ -11,11 +13,11 @@ from ctypes import Structure
 
 import numpy as np
 from qitker.compiler import qubit
-from qitker.parser import execution
-from qitker.compiler.reporter.reporterObject import reporterObject
+from qitker.backends.loader import create_execution
 from qitker.ExportCode.exportCode import export_to
 from qitker.compiler.operations.operation import operation
 from qitker.compiler.operations.opClasses import opType
+from qitker.compiler.reporter.measurementResult import is_bitstring
 import time
 
 
@@ -26,8 +28,8 @@ class circuit:
         _operationVector (np.ndarray): Recorded gates and barriers.
         _qubitsArray (list[qubit]): Qubits in circuit order.
         _qubitsNumber (int): Number of qubits in the circuit.
-        _ex (execution.execution | None): Most recent backend execution.
-        _lastMeasurement (reporterObject | None): Most recent measurement report.
+        _ex: Most recent backend execution, or None before the first run.
+        _lastMeasurement: Most recent backend report, or None before measurement.
         _selectedOutcome (str | None): Selected measurement bitstring.
         _selectedValues (dict[qubit, int]): Selected bit for each measured qubit.
     """
@@ -250,28 +252,32 @@ class circuit:
 
 
 
-    def execute(self):
-        """Execute the circuit's operations on a new anyonic backend.
+    def execute(self, *, backend="anyons"):
+        """Run the circuit's operations on the selected backend.
 
-        Stores the new execution object on the circuit. This method does not
-        sample measurement outcomes. The returned structure is captured
-        before the recorded operations are applied.
+        Stores a fresh execution on the circuit and applies the recorded
+        operations without sampling measurement outcomes.
+
+        Args:
+            backend (str): "anyons" (default) or "statevector" for this run.
 
         Returns:
-            tuple: A nested tuple of anyon IDs describing the initial fusion tree.
+            tuple: Initial fusion tree of anyon IDs for "anyons".
+            np.ndarray: Final amplitudes in binary order for "statevector",
+                with qubit 0 on the left.
 
         Raises:
-            TypeError: If the circuit has no qubits.
-            NotImplementedError: If a gate cannot be executed by this backend.
+            TypeError: If the circuit has no qubits or backend is not a string.
+            ValueError: If the backend name is unknown.
+            NotImplementedError: If the selected backend cannot apply a gate.
+            MemoryError: If the state vector exceeds the allocation limit.
         """
 
         if len(self._qubitsArray) == 0:
             raise TypeError("cannot execute algorithm without qubits")
 
-        self._ex = execution.execution(self)
-        anyonStructure = self._ex._fusionSystem.tree.to_ids()
-        self._ex.convert()
-        return anyonStructure
+        self._ex = create_execution(backend, self)
+        return self._ex.convert()
 
 
     def getSelectedValue(self, currentQubit):
@@ -312,7 +318,7 @@ class circuit:
         in their circuit order.
 
         Args:
-            result (reporterObject): The measurement report selecting the outcome.
+            result: The measurement report selecting the outcome.
             outcome (str): A bitstring with one bit per measured qubit.
 
         Raises:
@@ -343,27 +349,30 @@ class circuit:
         }
 
 
-    def measure(self, shots=1024):
+    def measure(self, shots=1024, *, backend="anyons"):
         """Execute the circuit and sample its measurement outcomes.
 
         Creates a fresh backend execution, samples the resulting state, and
-        keeps counts only for qubits marked for measurement. Any leakage
-        outcome is retained separately. A previous measurement result and
+        keeps counts only for qubits marked for measurement. Backend labels
+        are retained separately. A previous measurement result and
         selected outcome are cleared.
 
         Args:
             shots (int): Number of samples to take. Defaults to 1024.
+            backend (str): "anyons" (default) or "statevector" for this run.
 
         Returns:
-            reporterObject: A report containing the outcome counts and
-            execution details, including fidelity and leakage probability.
+            MeasurementResult: Filtered counts and the full state vector.
+            The anyonic backend returns an AnyonicReport with additional
+            braid history, fidelity and leakage information.
 
         Raises:
-            TypeError: If the circuit has no qubits or `shots` is not an integer.
-            ValueError: If `shots` is less than 1 or no qubits are marked
-                for measurement.
-            NotImplementedError: If a recorded gate cannot be executed by
-                the anyonic backend.
+            TypeError: If the circuit has no qubits, shots is not an integer,
+                or backend is not a string.
+            ValueError: If shots is less than 1, no qubits are marked for
+                measurement, or the backend name is unknown.
+            NotImplementedError: If the selected backend cannot apply a gate.
+            MemoryError: If the state vector exceeds the allocation limit.
         """
 
         self._lastMeasurement = None
@@ -372,29 +381,22 @@ class circuit:
         
 
         start = time.perf_counter()
-        anyonStructure = self.execute()
-        measureOutput = self._ex.measure(shots)
-        end = time.perf_counter()
+        self.execute(backend=backend)
+        counts = self._ex.measure(shots)
+        execution_time = time.perf_counter() - start
 
-        
-        filteredOutput = self.filtered(measureOutput)
-        
-
-        obj = reporterObject(anyonStructure,
-                             self._ex._fusionSystem.get_operation_history(),
-                             sum(1 for op in self._operationVector if op.getName() != "barrier"),
-                             self._ex._braidsNumber,
-                             shots,
-                             self._ex.getFidelity(),
-                             filteredOutput,
-                             self._ex._fusionSystem.hilbertSpace.get_state_vector(),
-                             self._ex.getLeakageProbability(),
-                             end-start,
-                             self,)
-        
-        self._lastMeasurement = obj
-
-        return obj
+        filtered_counts = self.filtered(counts)
+        total_gates = sum(
+            1 for op in self._operationVector if op.getName() != "barrier"
+        )
+        report = self._ex.build_report(
+            counts=filtered_counts,
+            shots=shots,
+            total_gates=total_gates,
+            execution_time=execution_time,
+        )
+        self._lastMeasurement = report
+        return report
 
 
 
@@ -403,16 +405,16 @@ class circuit:
         """Keep measurement counts for qubits marked for measurement.
 
         Removes bits belonging to unmeasured qubits and combines counts
-        that become the same bitstring. The `LEAKAGE` count is preserved
-        as a separate entry.
+        that become the same bitstring. Nonbinary backend labels pass
+        through unchanged.
 
         Args:
             measureOutput (dict[str, int]): Counts for full-circuit
-                bitstrings, with an optional `LEAKAGE` entry.
+                bitstrings and optional backend labels.
 
         Returns:
             dict[str, int]: Counts keyed by the measured qubits' bitstrings,
-            in circuit order, with `LEAKAGE` if present.
+            in circuit order, plus any backend labels.
 
         Raises:
             ValueError: If no qubits are marked for measurement.
@@ -425,10 +427,8 @@ class circuit:
             raise ValueError("Cannot measure circuit: no qubits are marked for measurement.")
 
         for bitstring, count in measureOutput.items():
-            if bitstring == "LEAKAGE":
-                filteredOutput["LEAKAGE"] = (
-                    filteredOutput.get("LEAKAGE", 0) + count
-                )
+            if not is_bitstring(bitstring):
+                filteredOutput[bitstring] = count
                 continue
 
             filteredBitstring = "".join(

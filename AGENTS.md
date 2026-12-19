@@ -29,6 +29,7 @@ For version 1, normal backend execution supports the stored CX, CY, CZ, CS, CT, 
 
 ## Tests and side effects
 
-- See version_testing/Frontend/README.md and version_testing/Backend/README.md for test coverage and run commands.
-- Backend T19 is a performance benchmark, not a normal assertion test. Both T19 scripts write CSV files beside themselves; check syntax only unless the user explicitly requests a benchmark run.
+- See version_testing/README.md for the full test command and version_testing/Frontend/README.md and version_testing/Backends/Anyons/README.md for suite coverage.
+- Run the numbered T*.py correctness tests in Frontend and Backends, including T19 in both suites. Each suite has its own numbering.
+- Check scripts under version_testing/Benchmarks/ for syntax only unless the user explicitly requests a benchmark run. Benchmarks/Anyons/B1_performance_baseline.py writes a timestamped CSV under its results/ directory.
 - Before running any other script, check whether it writes files. Use python -B for read-only test runs to avoid bytecode files.
