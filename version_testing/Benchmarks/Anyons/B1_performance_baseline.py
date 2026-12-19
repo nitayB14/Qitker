@@ -160,6 +160,7 @@ def run_benchmark(cases, output_path=None):
 
 
 def main():
+    """Run all benchmark cases and print the path of the timestamped CSV file."""
     output_path = run_benchmark(FULL_CASES)
     print(f"Performance baseline saved to: {output_path}")
 

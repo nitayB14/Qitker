@@ -1,3 +1,5 @@
+"""Check a candidate CCX braid with both control qubits set to one."""
+
 import sys
 from pathlib import Path
 
@@ -16,6 +18,7 @@ X2_BRAID = [-5, -5, -6, 5, 5, 5, -6, -5, -5, 6, -5, -5, -5, -6, -5, -6, -6, 5, -
 
 
 def main():
+    """Report the probability of |111> and leakage after the X and CCX braids."""
     
     circuit = FusionSystem(3)
     # Physical H on q[0], followed by CNOT(q[0], q[1]).

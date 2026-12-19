@@ -11,7 +11,10 @@ from qitker import circuit, qubit
 
 
 class ExecutionInterfaceTests(unittest.TestCase):
+    """Check how the circuit delegates work to a backend."""
+
     def setUp(self):
+        """Prepare a circuit with a hidden qubit, a barrier and a mock execution."""
         self.circ = circuit()
         qubit(self.circ, measured=False)
         qubit(self.circ).H()
@@ -24,6 +27,7 @@ class ExecutionInterfaceTests(unittest.TestCase):
         self.execution.build_report.return_value = sentinel.report
 
     def test_execute_forwards_backend_result(self):
+        """Verify that execute() returns the result of convert() without sampling."""
         with patch("qitker.compiler.circuit.create_execution", return_value=self.execution) as create:
             result = self.circ.execute(backend="dummy")
 
@@ -33,6 +37,7 @@ class ExecutionInterfaceTests(unittest.TestCase):
         self.assertIsNone(self.circ._lastMeasurement)
 
     def test_measure_filters_counts_and_returns_backend_report(self):
+        """Check the filtered counts, gate count and time passed to build_report()."""
         self.execution.measure.return_value = {"00": 2, "10": 3, "11": 4}
         with (
             patch("qitker.compiler.circuit.create_execution", return_value=self.execution) as create,

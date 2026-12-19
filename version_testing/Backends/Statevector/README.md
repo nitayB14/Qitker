@@ -1,6 +1,8 @@
 # Statevector tests
 
-T1–T11 exercise the internal `StateVector` class directly. T12 and T13 run frontend circuits through the statevector `execution` class. T14 and T15 use the public circuit methods with `backend="statevector"` and the real backend loader.
+## State vector, gates, and sampling
+
+T1–T11 check the internal `StateVector` class and the shared gate matrices.
 
 - [T1_state_initialization.py](T1_state_initialization.py) checks the normalized all-zero state, shape, dtype, contiguous storage, independent buffers, and input validation. It uses a small byte budget and a mock allocator to check the memory limit without allocating large arrays.
 - [T2_basis_order.py](T2_basis_order.py) checks that the tensor view shares memory with the flat vector and that each qubit maps to the corresponding axis. For three qubits, the amplitudes of `|100⟩`, `|010⟩`, and `|001⟩` occupy indices 4, 2, and 1 respectively.
@@ -13,10 +15,20 @@ T1–T11 exercise the internal `StateVector` class directly. T12 and T13 run fro
 - [T9_controlled_rotations.py](T9_controlled_rotations.py) compares controlled rotations with small full-system operators and checks that controlled RX(π) and 2π rotations preserve relative phases through interference.
 - [T10_probabilities.py](T10_probabilities.py) checks basis order, complex amplitudes, Hadamard, Bell and GHZ distributions, rounding corrections, invalid states, and independence of the returned probabilities.
 - [T11_measurements.py](T11_measurements.py) checks deterministic and seeded sampling, full-width counts, shot totals, input validation, and interference after sampling. It verifies that each call computes the distribution once and preserves the amplitudes.
+
+## Circuit execution
+
+T12 and T13 run frontend circuits through the statevector `execution` class.
+
 - [T12_execution.py](T12_execution.py) checks fresh runs, initialization, barriers, Bell state sampling, and full-width counts. It supplies an execution in place of the loader to test the circuit's filtering, report metadata, full state vector, and outcome selection.
 - [T13_operation_translation.py](T13_operation_translation.py) checks fixed gates, rotations, controls, swaps, wildcard patterns, register equality, and ancilla cleanup. It also checks that unsupported gates raise an error naming the gate.
+
+## Public circuit API
+
+T14 and T15 use the public circuit methods with `backend="statevector"` and the real backend loader.
+
 - [T14_public_execution.py](T14_public_execution.py) checks Bell amplitudes, a rotation with three controls, independent vectors across repeated runs and circuit changes, and empty-circuit rejection.
-- [T15_public_measurement.py](T15_public_measurement.py) checks filtered counts, full state vectors, outcome selection, GHZ sampling, invalid requests, and switching from statevector to the default anyonic engine and back.
+- [T15_public_measurement.py](T15_public_measurement.py) checks filtered counts, full state vectors, outcome selection, GHZ sampling, invalid requests, and switching from statevector to the default anyonic backend and back. It also checks that filtering merges counts before ranking and that the printed order agrees with `getOutcome()` and `selectResult()`.
 
 ## Qiskit comparisons
 

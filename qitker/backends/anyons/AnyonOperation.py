@@ -1,3 +1,5 @@
+"""Records of physical operations in the anyonic backend."""
+
 class AnyonOperation:
     """Store a description of an anyonic operation.
 
@@ -37,6 +39,7 @@ class AnyonOperation:
         self.parameters = parameters
 
     def __str__(self):
+        """Return the operation type, inverse flag and parameters."""
         return (
             f"AnyonOperation("
             f"type={self.operation_type}, "

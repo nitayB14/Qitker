@@ -1,3 +1,5 @@
+"""Fibonacci charges, fusion outcomes and individual anyons."""
+
 from enum import Enum
 
 class Charge(Enum):   
@@ -121,10 +123,12 @@ class Anyon:
 
     #returning string with basic information on the circuit
     def __str__(self):
+        """Return the anyon ID and charge separated by a colon."""
         return f"{self.anyon_id}:{self.charge.value}"
     
     #returning string with basic information on the circuit
     def __repr__(self) -> str:
+        """Return the anyon with its ID and charge."""
         return (
             f"Anyon("
             f"id={self.anyon_id}, "

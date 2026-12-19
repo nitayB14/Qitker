@@ -2,7 +2,20 @@
 
 
 def create_execution(backend, circuit):
-    """Create a fresh execution for one circuit run."""
+    """Import the selected backend and prepare one circuit run.
+
+    Args:
+        backend (str): "anyons" or "statevector". Case and surrounding
+            whitespace are ignored.
+        circuit: Circuit containing the qubits and recorded operations.
+
+    Returns:
+        A fresh execution whose convert() method applies the recorded gates.
+
+    Raises:
+        TypeError: If backend is not a string.
+        ValueError: If the backend name is unknown.
+    """
     if not isinstance(backend, str):
         raise TypeError("backend must be a string.")
 

@@ -35,7 +35,10 @@ def reference_update(initial, n, matrix, target, controls):
 
 
 class MultiControlledGateTests(unittest.TestCase):
+    """Check gates with multiple controls on distinct qubits."""
+
     def test_all_target_and_control_layouts(self):
+        """Check each control layout against a calculation using binary indices."""
         rng = np.random.default_rng(73)
         matrices = {**gates.GATE_MATRICES, "SH": gates.S @ gates.H}
         for n in (3, 4, 5):
@@ -53,6 +56,7 @@ class MultiControlledGateTests(unittest.TestCase):
                         self.assertAlmostEqual(np.linalg.norm(vector), 1)
 
     def test_unsorted_controls_and_inverse(self):
+        """Restore the input with the inverse gate and preserve the control order."""
         state = StateVector(6)
         for target in range(6):
             state.apply_gate(gates.H, target)

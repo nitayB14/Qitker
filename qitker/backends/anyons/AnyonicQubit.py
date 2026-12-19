@@ -1,3 +1,5 @@
+"""Assignment of four Fibonacci anyons to a logical qubit."""
+
 from qitker.backends.anyons.Anyon import Anyon
 
 

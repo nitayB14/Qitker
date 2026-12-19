@@ -335,6 +335,7 @@ def test_recoupling_failure_rolls_back_full_sequence():
     calls = 0
 
     def fail_on_second_f_move(*args, **kwargs):
+        """Interrupt the second F-move after the first has changed the tree."""
         nonlocal calls
         calls += 1
 
@@ -384,6 +385,7 @@ def test_undo_validation_and_rollback():
     calls = 0
 
     def fail_on_second_undo_move(*args, **kwargs):
+        """Fail on the second reverse move to test rollback during undo."""
         nonlocal calls
         calls += 1
 

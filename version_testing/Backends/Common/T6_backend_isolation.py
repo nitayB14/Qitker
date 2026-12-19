@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 
 def check_isolated_run():
+    """Run the frontend with a fixed result while blocking engine dependencies."""
     # Install the guards before importing Qitker. They live only in this process.
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
     blocked = (
@@ -19,12 +20,16 @@ def check_isolated_run():
     attempts = []
 
     class ImportGuard:
+        """Detect imports of either engine or anyonic support modules."""
+
         def find_spec(self, fullname, path, target=None):
+            """Reject blocked modules and leave other imports to Python."""
             if any(fullname == name or fullname.startswith(name + ".") for name in blocked):
                 attempts.append(fullname)
                 raise AssertionError(f"Unexpected engine dependency: {fullname}")
 
     def block_braid_data(event, args):
+        """Fail if the isolated run attempts to open the braid database."""
         if event == "open" and str(args[0]).lower().endswith("braid_sequences.json"):
             attempts.append(args[0])
             raise AssertionError(f"Unexpected braid data access: {args[0]}")
@@ -41,9 +46,11 @@ def check_isolated_run():
         """Read the example's operation records and supply a fixed |110> state."""
 
         def __init__(self, owner):
+            """Keep the circuit that owns the recorded operations."""
             self.owner = owner
 
         def convert(self):
+            """Check the operation order and prepare the expected three-qubit vector."""
             ops = self.owner.getOperationVector()
             assert [op.getName() for op in ops] == ["X", "X", "barrier", "RX"]
             assert ops[0].getTarget() == 0
@@ -54,12 +61,15 @@ def check_isolated_run():
             return self.vector
 
         def get_state_vector(self):
+            """Return the vector prepared by convert()."""
             return self.vector
 
         def measure(self, shots):
+            """Assign every shot to the full bitstring 110."""
             return {"110": shots}
 
         def build_report(self, *, counts, shots, total_gates, execution_time):
+            """Combine the filtered counts with the full test vector."""
             return MeasurementResult(
                 counts=counts, shots=shots, total_gates=total_gates,
                 execution_time=execution_time, state_vector=self.get_state_vector(),
@@ -67,6 +77,7 @@ def check_isolated_run():
             )
 
     def create_dummy(backend, owner):
+        """Create the test execution only for the dummy backend."""
         assert backend == "dummy"
         return DummyExecution(owner)
 
@@ -97,6 +108,7 @@ def check_isolated_run():
 
 
 def test_backend_isolation():
+    """Run the import and file access checks in a separate interpreter."""
     subprocess.run([sys.executable, "-B", __file__, "--isolated"], check=True)
 
 

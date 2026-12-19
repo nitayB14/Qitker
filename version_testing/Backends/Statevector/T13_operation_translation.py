@@ -15,12 +15,16 @@ from qitker.compiler.operations.opClasses import gateOpType
 
 
 class OperationTranslationTests(unittest.TestCase):
+    """Check the translation from recorded operations to state updates."""
+
     def assert_basis(self, circ, bits):
+        """Verify the full vector for a circuit with a known basis state."""
         expected = np.zeros(2 ** len(bits), dtype=complex)
         expected[int(bits, 2)] = 1
         np.testing.assert_allclose(execution(circ).convert(), expected, rtol=0, atol=1e-12)
 
     def test_fixed_gates_and_rotations(self):
+        """Compare each gate applied to |1> with its second matrix column."""
         angle = -0.73
         for name in ("I", "H", "X", "Y", "Z", "S", "T", "RX", "RY", "RZ"):
             with self.subTest(gate=name):
@@ -40,6 +44,7 @@ class OperationTranslationTests(unittest.TestCase):
                 )
 
     def test_controlled_gates_preserve_inactive_branch(self):
+        """Apply the matrix only to the branch where the control is one."""
         angle = 1.27
         for name in ("X", "Y", "Z", "S", "T", "RX", "RY", "RZ"):
             with self.subTest(gate=name):
@@ -59,6 +64,7 @@ class OperationTranslationTests(unittest.TestCase):
                 )
 
     def test_three_controls_and_swap(self):
+        """Check active and inactive three-control gates followed by a swap."""
         for bits, expected in (("1011", "1111"), ("1001", "0011")):
             with self.subTest(bits=bits):
                 circ = circuit()
@@ -68,6 +74,7 @@ class OperationTranslationTests(unittest.TestCase):
                 self.assert_basis(circ, expected)
 
     def test_where_restores_zero_controls_and_ignores_wildcards(self):
+        """Restore inverted controls and allow either value at a wildcard."""
         for bits, result in (("001", "1"), ("011", "1"), ("111", "0"), ("010", "0")):
             with self.subTest(bits=bits):
                 circ = circuit()
@@ -76,6 +83,7 @@ class OperationTranslationTests(unittest.TestCase):
                 self.assert_basis(circ, bits + result)
 
     def test_equality_restores_both_registers(self):
+        """Check the comparison bit and verify that both operands are restored."""
         for bits, result in (("10", "1"), ("11", "0")):
             with self.subTest(bits=bits):
                 circ = circuit()
@@ -85,6 +93,7 @@ class OperationTranslationTests(unittest.TestCase):
                 self.assert_basis(circ, "10" + bits + result)
 
     def test_register_operation_uncomputes_ancilla(self):
+        """Return the helper qubit to zero after flipping the register."""
         circ = circuit()
         controls = qRegister(circ, initialize="11")
         targets = qRegister(circ, initialize="01")
@@ -93,6 +102,7 @@ class OperationTranslationTests(unittest.TestCase):
         self.assert_basis(circ, "11100")
 
     def test_unsupported_gate_is_named(self):
+        """Include the unknown gate name in the execution error."""
         circ = circuit()
         qubit(circ)
         circ.addOperation(gateOpType("UNKNOWN", 0))

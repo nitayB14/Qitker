@@ -30,7 +30,10 @@ def controlled_operator(n, matrix, target, controls):
 
 
 class ControlledRotationTests(unittest.TestCase):
+    """Check controlled rotations on superpositions of active and inactive states."""
+
     def test_control_layouts_and_inverse(self):
+        """Compare each layout with a full operator and undo the rotation."""
         rng = np.random.default_rng(74)
         for n, target, controls in (
             (2, 1, (0,)), (2, 0, (1,)), (4, 1, (3, 0)), (5, 2, (4, 0, 3, 1)),
@@ -51,6 +54,7 @@ class ControlledRotationTests(unittest.TestCase):
                         np.testing.assert_allclose(vector, initial, rtol=0, atol=1e-14)
 
     def test_controlled_rx_pi_keeps_minus_i(self):
+        """Verify the relative phase of -i on the branch rotated by pi."""
         state = StateVector(2)
         state.apply_gate(gates.H, 0)
         state.apply_gate(gates.RX(np.pi), 1, controllers=(0,))
@@ -58,6 +62,7 @@ class ControlledRotationTests(unittest.TestCase):
         np.testing.assert_allclose(state.get_state_vector(), expected, rtol=0, atol=1e-14)
 
     def test_controlled_full_turn_flips_control_after_interference(self):
+        """Detect the sign of a controlled full turn with a final Hadamard."""
         # The minus sign on the active branch turns |+> into |-> on the control.
         for rotation in ROTATIONS:
             with self.subTest(axis=rotation.__name__):

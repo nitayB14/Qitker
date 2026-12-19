@@ -13,7 +13,10 @@ from qitker.backends.statevector.stateVector import StateVector
 
 
 class SingleQubitGateTests(unittest.TestCase):
+    """Check fixed gates on a single qubit."""
+
     def test_basis_states(self):
+        """Verify both columns of each gate, including their phases."""
         # Expected outputs for |0> and |1>, including the sign of each phase.
         h = 1 / np.sqrt(2)
         outputs = {
@@ -35,6 +38,7 @@ class SingleQubitGateTests(unittest.TestCase):
                     np.testing.assert_allclose(vector, expected[bit], rtol=0, atol=1e-14)
 
     def test_complex_input_and_shared_matrices(self):
+        """Update complex amplitudes in place and preserve the shared gate matrix."""
         initial = np.array([1 + 2j, 3 - 4j]) / np.sqrt(30)
         for name, gate in gates.GATE_MATRICES.items():
             with self.subTest(gate=name):
@@ -49,6 +53,7 @@ class SingleQubitGateTests(unittest.TestCase):
                 np.testing.assert_array_equal(gate, original)
 
     def test_gate_squares(self):
+        """Compare two applications of each gate with its expected square."""
         initial = np.array([1, 1j]) / np.sqrt(2)
         for name, square in (
             ("H", gates.I), ("X", gates.I), ("Y", gates.I),
@@ -63,6 +68,7 @@ class SingleQubitGateTests(unittest.TestCase):
                 np.testing.assert_allclose(vector, square @ initial, rtol=0, atol=1e-14)
 
     def test_invalid_matrices_preserve_state(self):
+        """Reject invalid matrices before changing any amplitude."""
         state = StateVector(1)
         state.apply_gate(gates.H, 0)
         before = state.get_state_vector().copy()

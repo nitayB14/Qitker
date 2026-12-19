@@ -15,7 +15,10 @@ from qitker.compiler.reporter.measurementResult import MeasurementResult
 
 
 class ExecutionTests(unittest.TestCase):
+    """Check the execution interface used by the circuit."""
+
     def test_initialization_is_applied_once_per_run(self):
+        """Apply the recorded initialization gates once in each independent run."""
         circ = circuit()
         qRegister(circ, initialize="010")
         run = execution(circ)
@@ -28,6 +31,7 @@ class ExecutionTests(unittest.TestCase):
         np.testing.assert_array_equal(second, vector)
 
     def test_bell_state_across_barrier_and_repeated_sampling(self):
+        """Skip the barrier and retain the Bell state across repeated samples."""
         circ = circuit()
         control, target = qubit(circ), qubit(circ)
         control.H()
@@ -45,6 +49,7 @@ class ExecutionTests(unittest.TestCase):
             run.measure(0)
 
     def test_raw_measurement_and_filtered_report(self):
+        """Filter the hidden bit in the report and keep the full vector."""
         circ = circuit()
         qubit(circ, initialize=1, measured=False)
         data = qRegister(circ, initialize="01")

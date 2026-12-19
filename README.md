@@ -2,67 +2,80 @@
 
 Qitker runs circuits built with `circuit`, `qubit`, and `qRegister` on two backends. The default `anyons` backend simulates Fibonacci anyons in fusion spaces and performs braiding through F- and R-moves. The `statevector` backend applies ideal gate matrices to a NumPy state vector. Circuits can also be exported to Qiskit.
 
-For the complete circuit-building API, see the [API reference (D5)](https://github.com/nitayB14/Qitker/blob/main/Documentation/English/D5_API_Reference.md).
+For the complete circuit-building API, see the [API reference](API_Reference.md).
 
 ## Current status
 
 - The version 1 frontend and Qiskit export are implemented and tested.
 - The anyonic backend models computational and leakage states and supports physical cross-qubit braiding.
 - Anyonic execution includes stored braid sequences for CX, CY, CZ, CS, CT, CCX, CCY, CCZ, CCS, and CCT.
-- The statevector backend supports fixed gates, RX, RY, RZ, and controlled operations with any number of distinct controls within the circuit's memory limit. Install from the current source checkout to use this backend.
-- The circuit API and Qiskit export impose no fixed limit on the number of controls per gate. Version 1 anyonic execution supports up to two controls per gate; this does not limit the total number of qubits in a circuit.
-- The physical backend represents Fibonacci anyons in a fusion-tree basis and tracks both computational and leakage states.
-- It applies physical braids through F and R moves, including braids across qubit boundaries, and reports fidelity and leakage relative to the ideal logical result.
+- The source checkout includes the statevector backend and a shared measurement result API.
+
+## Choosing a backend
+
+Use `"anyons"` to simulate physical braiding and inspect fidelity, leakage, or fusion trees. Use `"statevector"` to simulate the ideal logical circuit, including parameterized rotations.
+
+| Capability | `"anyons"` | `"statevector"` |
+| --- | --- | --- |
+| Simulation model | Fibonacci anyons and stored braid sequences | Ideal gate matrices |
+| State representation | Fusion-space amplitudes | Computational-basis amplitudes |
+| Default backend | Yes | Selected explicitly |
+| H, X, Y, Z, S, T | Supported | Supported |
+| RX, RY, RZ, including controlled rotations | Unsupported | Supported |
+| Controls per supported gate | Up to two active controls | Any valid number of distinct controls |
+| Measurement report | `AnyonicReport` with fidelity, leakage, braid history, and fusion trees | `MeasurementResult` with counts and the full state vector |
+| Qiskit required for local execution | No | No |
+
+The anyonic control limit applies to each generated gate. See the [API reference](API_Reference.md#49-translation) for gate support and [state-space limits](API_Reference.md#57-limits) for circuit sizes.
 
 ## Installation
 
 Qitker requires Python 3.11 or newer. Run the installation commands with the same Python interpreter that you use to run your programs. Installation is needed once per Python environment.
 
+### Install from source
+
+Install from the repository root to use both backends and the measurement API shown in the quick starts.
+
+```powershell
+python -m pip install .
+python -m pip check
+```
+
+To install the checkout with Qiskit export support, use the optional extra.
+
+```powershell
+python -m pip install ".[qiskit]"
+```
+
 ### Install from PyPI
 
-Install Qitker version `1.0.0` and its NumPy dependency from PyPI:
+The published `1.0.0` release provides anyonic execution and the original reporting API. Use the source installation above for the `backend` argument and `getCounts()`.
 
 ```powershell
 python -m pip install "qitker==1.0.0"
 python -m pip check
 ```
 
-For Qiskit export support, install the optional dependency:
+To install the published release with Qiskit export support, use its optional extra.
 
 ```powershell
 python -m pip install "qitker[qiskit]==1.0.0"
 ```
 
-### Install from source
-
-From a checkout of this repository, install Qitker and its NumPy dependency with:
-
-```powershell
-python -m pip install .
-```
-
-For Qiskit export support, use this command instead:
-
-```powershell
-python -m pip install ".[qiskit]"
-```
-
 ### Install dependencies for examples and plots
 
-After installing Qitker by either method above, run the following from the repository root:
+For the Aer and plotting examples, install the source checkout and then install the additional dependencies from the repository root.
 
 ```powershell
 python -m pip install -r requirements.txt
 python -m pip check
 ```
 
-`requirements.txt` installs Qiskit with its visualization dependencies, Qiskit Aer for simulation, SciPy for optimization, and Matplotlib for plots. The `qiskit[visualization]` extra also installs `pylatexenc`, which is required by `draw("mpl")`. In Python, `plt` is an alias for `matplotlib.pyplot`, not a separate package.
-
-The `qitker[qiskit]` extra provides circuit export; use `requirements.txt` for the simulation and plotting examples below. This requirements file installs dependencies only. Qitker itself must be installed separately using one of the commands above.
-
-The example scripts and `requirements.txt` are available in this repository and are not included in the installed Qitker wheel. Download them or clone the repository to run the examples. For testing the published release on another computer, use the PyPI installation commands above rather than installing from source.
+[requirements.txt](requirements.txt) supplies Qiskit with visualization support, Qiskit Aer for sampling, SciPy for optimization, and Matplotlib for plots. The Qiskit visualization extra supplies `pylatexenc` for `draw("mpl")`. Use the example scripts and requirements file from the checkout.
 
 ## Quick start: anyonic execution
+
+The quick starts use the source installation. By default, `measure()` runs the anyonic backend and returns an `AnyonicReport`.
 
 ```python
 from qitker import circuit, qubit
@@ -79,36 +92,59 @@ print(result)
 print(result.getCounts())
 ```
 
-`measure()` returns a `MeasurementResult` with observed shot counts, ranked outcomes, and the full state vector. Use `getCounts()` for the counts dictionary and `getOutcome()` for the most frequent measured bitstring. The original `getPercentageOpbject()` spelling still returns the same dictionary.
-
-The default backend returns an `AnyonicReport` that adds fidelity, leakage, and braid history. Sampled `LEAKAGE` counts contribute to percentages and are excluded from ranking. `getLeakageProbability()` uses the physical state. Use `getInitialStructure()` and `getFinalStructure()` to inspect the fusion tree before and after execution. The existing `getStructure()` returns the initial tree, as does `party.execute()` when running without sampling.
+`AnyonicReport` extends the shared measurement result with physical details. Use `getLeakageProbability()` for the probability computed from the physical state and `getCounts()` for sampled counts. Use `getInitialStructure()` and `getFinalStructure()` to inspect the fusion tree before and after execution. Both `getStructure()` and an anyonic call to `execute()` return the initial tree.
 
 ## Quick start: ideal statevector execution
 
-Pass `backend="statevector"` to either public method. Each call runs the recorded circuit from the all-zero state. Call `measure()` alone if you want both counts and the final vector.
+Run the same Bell circuit from the preceding example with `backend="statevector"`. A single call to `measure()` gives both the sampled counts and the final state.
 
 ```python
-from qitker import circuit, qubit
-
-circ = circuit()
-control = qubit(circ)
-target = qubit(circ)
-control.H()
-target.cx(control)
-
-vector = circ.execute(backend="statevector")
-print(vector)  # (|00> + |11>) / sqrt(2)
-
-result = circ.measure(1024, backend="statevector")
-print(result.getCounts())  # Only 00 and 11 can occur
-print(result.getFinalStateVector())
+ideal = party.measure(shots=1024, backend="statevector")
+print(ideal)  # Samples 00 and 11.
+print(ideal.getFinalStateVector())  # (|00> + |11>) / sqrt(2)
 ```
 
-`execute()` returns a flat complex NumPy array in binary order with qubit 0 on the left. `measure()` returns a `MeasurementResult`. Its counts include only the qubits marked for measurement, and its state vector includes all qubits. Use `result.selectResult()` to read the selected outcome through the qubits and registers. Ideal results contain only bitstrings. Leakage, fidelity, and fusion-tree methods belong to the anyonic report.
+For the state vector alone, call `party.execute(backend="statevector")`. It returns a flat complex NumPy array in computational-basis order with qubit 0 on the left. Measurement counts include the qubits marked for measurement. The state vector includes all qubits.
 
-Backend selection applies to one call. Both methods default to `"anyons"` even after a statevector run. Names are case-insensitive and surrounding whitespace is ignored. Qitker imports each engine on first use. Only an anyonic run loads the braid database, which later anyonic runs reuse. Circuit construction and Qiskit export work independently of both engines.
+Each call starts a fresh run from the all-zero state and applies any recorded initialization gates. Backend selection applies to one call, with `"anyons"` as the default. Names are case-insensitive and surrounding whitespace is ignored.
+
+### Run a rotation
+
+The statevector backend supports RX, RY, and RZ with angles in radians. This example prepares one qubit with a 25% chance of measuring `0` and a 75% chance of measuring `1`.
+
+```python
+from math import pi
+from qitker import circuit, qubit
+
+rotation = circuit()
+q = qubit(rotation)
+q.RY(2 * pi / 3)
+
+result = rotation.measure(shots=4096, backend="statevector")
+print(result)
+```
+
+### Read measurement results
+
+`print(result)`, `result.report()`, and `result.getPercentage()` display bitstrings from most to least frequent. Equal counts are ordered by increasing binary value. In an anyonic report, sampled `LEAKAGE` appears last and contributes to the total used for percentages.
+
+The rotation example can produce the following results section. Shot counts can vary from run to run.
+
+```text
+[Results]
+----------------------------------------------
+1: 3100 shots  ;  75.68%
+0: 996 shots  ;  24.32%
+```
+
+`getCounts()` returns the underlying counts dictionary. The original spelling `getPercentageOpbject()` returns the same dictionary. Both `getOutcome()` and `selectResult()` use the bitstring ranking and exclude `LEAKAGE`. After calling `selectResult()` on the current report, read the selected bits with `q.getValue()` or `register.getBitstring()`.
 
 ## Backend execution interface
+
+`circuit.execute()` and `circuit.measure()` load the selected backend on first use. The anyonic backend also loads the braid database and reuses it across runs. Circuit construction and Qiskit export work independently of both backends.
+
+<details>
+<summary>Backend implementation details</summary>
 
 `backends/loader.py` selects the backend and creates a fresh execution for each call. The circuit owns the operation records, measures execution time, counts gates, filters sampled bits, and tracks the selected outcome. Each backend owns its state, gate implementation, sampling, and report construction.
 
@@ -215,6 +251,8 @@ The contiguous NumPy `complex128` array requires `16 * 2**n` bytes for `n` qubit
 
 With `k` controls, the tensor view selects `2**(n - k - 1)` amplitude pairs. The temporary result holds `2**(n - k)` amplitudes. Sampling also requires a probability array of `8 * 2**n` bytes and temporary storage for drawing and counting shots. Allow for this extra memory separately from `max_bytes`.
 
+</details>
+
 ## Export to Qiskit
 
 With the Qiskit dependency installed, export a circuit as a Qiskit `QuantumCircuit`:
@@ -229,11 +267,11 @@ qiskit_circuit = sample.exportCircuit("qiskit")
 print(qiskit_circuit)
 ```
 
-Qiskit export also preserves rotation angles and controlled rotations, which are not supported by the current anyonic execution path.
+Qiskit export preserves the rotation angles and controls recorded by the circuit. Use the statevector backend to run those rotations locally in Qitker.
 
 The [statevector comparison tests](version_testing/Backends/Statevector/README.md#qiskit-comparisons) run Qitker's `statevector` backend and compare its amplitudes and probabilities with Qiskit. Qitker puts qubit 0 on the left, so the tests reverse the Qiskit qubit order before comparing vectors. Qiskit is optional for running the statevector backend itself.
 
-Export converts the circuit's gates; it does not run the anyonic backend or add Qiskit measurement instructions. Add those instructions explicitly before sampling with Qiskit Aer.
+Export builds a Qiskit circuit from the recorded gates. Add measurement instructions to that circuit before sampling with Qiskit Aer.
 
 ## Simulate and plot with Qiskit Aer
 
@@ -271,7 +309,7 @@ Aer simulates the exported logical gates. Its results do not include Qitker's ph
 
 ## Examples and tests
 
-Start with the [project overview (D0)](https://github.com/nitayB14/Qitker/blob/main/Documentation/English/D0_Project_Overview.md) for the motivation, execution paths, and current limitations. The guides below explain each example.
+See the [project overview (D0)](Documentation/English/D0_Project_Overview.md) for the project's motivation and the [API reference](API_Reference.md#66-execution-paths) for execution paths and current limitations.
 
 After installing the example dependencies, run an example from the repository root:
 
@@ -281,15 +319,15 @@ python -B Examples/EX3_advanced_grover.py
 
 | Example | Guide | Execution and output |
 | --- | --- | --- |
-| [Bell and GHZ states](https://github.com/nitayB14/Qitker/blob/main/Examples/EX1_Bell_State.py) | [D1](https://github.com/nitayB14/Qitker/blob/main/Documentation/English/D1_Bell_and_GHZ_States.md) | Qitker anyonic execution, text circuit drawings, and measurement reports |
-| [Simple Grover search](https://github.com/nitayB14/Qitker/blob/main/Examples/EX2_simple_grover.py) | [D2](https://github.com/nitayB14/Qitker/blob/main/Documentation/English/D2_Simple_Grover.md) | Qitker anyonic execution and text output |
-| [Advanced Grover search](https://github.com/nitayB14/Qitker/blob/main/Examples/EX3_advanced_grover.py) | [D3](https://github.com/nitayB14/Qitker/blob/main/Documentation/English/D3_advanced_grover.md) | Qiskit Aer simulation, circuit drawing, and a Matplotlib histogram |
-| [Sudoku with QAOA](https://github.com/nitayB14/Qitker/blob/main/Examples/EX4_sudoku3x3.py) | [D4](https://github.com/nitayB14/Qitker/blob/main/Documentation/English/D4_sudoku3x3.md) | Qiskit Aer simulation and SciPy optimization |
+| [Bell and GHZ states](Examples/EX1_Bell_State.py) | [D1](Documentation/English/D1_Bell_and_GHZ_States.md) | Qitker anyonic execution, text circuit drawings, and measurement reports |
+| [Simple Grover search](Examples/EX2_simple_grover.py) | [D2](Documentation/English/D2_Simple_Grover.md) | Qitker anyonic execution and text output |
+| [Advanced Grover search](Examples/EX3_advanced_grover.py) | [D3](Documentation/English/D3_advanced_grover.md) | Qiskit Aer simulation, circuit drawing, and a Matplotlib histogram |
+| [Sudoku with QAOA](Examples/EX4_sudoku3x3.py) | [D4](Documentation/English/D4_sudoku3x3.md) | Qiskit Aer simulation and SciPy optimization |
 
-- [Running all correctness tests and checking benchmark syntax](https://github.com/nitayB14/Qitker/blob/main/version_testing/README.md)
-- [Frontend tests](https://github.com/nitayB14/Qitker/blob/main/version_testing/Frontend/README.md)
-- [Backend selection, execution, and measurement result tests](https://github.com/nitayB14/Qitker/blob/main/version_testing/Backends/Common/README.md)
-- [Anyonic backend tests](https://github.com/nitayB14/Qitker/blob/main/version_testing/Backends/Anyons/README.md)
-- [Statevector gates, sampling, circuit execution, and Qiskit comparisons](https://github.com/nitayB14/Qitker/blob/main/version_testing/Backends/Statevector/README.md)
+- [Running all correctness tests and checking benchmark syntax](version_testing/README.md)
+- [Frontend tests](version_testing/Frontend/README.md)
+- [Backend selection, execution, and measurement result tests](version_testing/Backends/Common/README.md)
+- [Anyonic backend tests](version_testing/Backends/Anyons/README.md)
+- [Statevector gates, sampling, circuit execution, and Qiskit comparisons](version_testing/Backends/Statevector/README.md)
 
-Licensed under the [MIT License](https://github.com/nitayB14/Qitker/blob/main/LICENSE).
+Licensed under the [MIT License](LICENSE).

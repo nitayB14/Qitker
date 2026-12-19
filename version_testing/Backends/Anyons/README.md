@@ -31,7 +31,7 @@ The 22 scripts in this suite cover Fibonacci fusion, physical braiding, caching,
 - [T19_cache_behavior.py](T19_cache_behavior.py) - Checks cache ownership, statistics, enabled and disabled behavior, physical equivalence, and rejection of foreign basis objects.
 - [T20_barrier_execution.py](T20_barrier_execution.py) - Checks that barriers preserve the physical state and measurement results and do not count as gates or braids.
 - [T21_controlled_gate_execution.py](T21_controlled_gate_execution.py) - Checks gates with one or two controls, routing, fidelity, leakage, and measurement reports.
-- [T22_anyonic_report.py](T22_anyonic_report.py) - Checks report compatibility, initial and final fusion trees, physical metrics, sampled leakage, and selection when every shot leaks.
+- [T22_anyonic_report.py](T22_anyonic_report.py) - Checks the initial and final fusion trees, including compatibility between `getStructure()` and `getInitialStructure()`. It verifies physical leakage probability separately from sampled leakage counts, checks that `LEAKAGE` appears last even when it has the highest count, and checks that selecting an outcome raises `ValueError` when every shot leaks.
 
 ## Running the Tests
 

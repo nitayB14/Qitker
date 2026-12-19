@@ -40,6 +40,7 @@ T = np.array([
     [0, np.exp(1j * np.pi / 4)],
 ], dtype=complex)
 
+# Both backends share these fixed matrices. Copy a matrix before modifying it.
 GATE_MATRICES = {
     "I": I,
     "H": H,
@@ -52,7 +53,15 @@ GATE_MATRICES = {
 
 
 def _rotation(pauli: np.ndarray, angle: Real) -> np.ndarray:
-    """Compute exp(-i * angle * pauli / 2), preserving the full phase."""
+    """Compute exp(-i * angle * pauli / 2) for a Pauli matrix.
+
+    A full turn gives -I. Under a control, this sign changes the phase
+    of the active branch relative to the other branches.
+
+    Raises:
+        TypeError: If the angle is not a real scalar.
+        ValueError: If the angle cannot be represented as a finite float.
+    """
     if isinstance(angle, bool) or not isinstance(angle, Real):
         raise TypeError("angle must be a real scalar in radians.")
     try:

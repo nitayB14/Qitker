@@ -13,7 +13,10 @@ from qitker.backends.statevector.stateVector import StateVector
 
 
 class BasisOrderTests(unittest.TestCase):
+    """Check the mapping between qubit positions and amplitude indices."""
+
     def test_flat_indices_match_binary_labels(self):
+        """Match each tensor entry to its binary index in the shared array."""
         for n in (1, 2, 3, 5):
             with self.subTest(qubits=n):
                 state = StateVector(n)
@@ -29,6 +32,7 @@ class BasisOrderTests(unittest.TestCase):
                     self.assertEqual(tensor[bits], vector[index])
 
     def test_writes_use_qubit_zero_as_most_significant_bit(self):
+        """Write through the tensor view and check the corresponding flat indices."""
         state = StateVector(3)
         tensor = state._tensor_view()
         expected = {(1, 0, 0): 4, (0, 1, 0): 2, (0, 0, 1): 1, (1, 1, 0): 6}

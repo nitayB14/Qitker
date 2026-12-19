@@ -1,3 +1,5 @@
+"""Load stored braid sequences and look them up by gate name."""
+
 import json
 from pathlib import Path
 

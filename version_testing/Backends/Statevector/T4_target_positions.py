@@ -13,7 +13,10 @@ from qitker.backends.statevector.stateVector import StateVector
 
 
 class TargetPositionTests(unittest.TestCase):
+    """Check how a gate acts on each axis of the state tensor."""
+
     def test_left_middle_and_right_flips(self):
+        """Match the three possible single-bit flips to indices 4, 2 and 1."""
         for target, index in enumerate((4, 2, 1)):
             with self.subTest(target=target):
                 state = StateVector(3)
@@ -23,6 +26,7 @@ class TargetPositionTests(unittest.TestCase):
                 np.testing.assert_array_equal(state.get_state_vector(), expected)
 
     def test_all_targets_against_kronecker_products(self):
+        """Compare every target with the corresponding full-system operator."""
         rng = np.random.default_rng(72)
         # This asymmetric complex gate distinguishes transpose from adjoint.
         matrices = {**gates.GATE_MATRICES, "SH": gates.S @ gates.H}
@@ -44,6 +48,7 @@ class TargetPositionTests(unittest.TestCase):
                         self.assertAlmostEqual(np.linalg.norm(vector), 1)
 
     def test_invalid_targets_preserve_state(self):
+        """Reject invalid target indices without modifying the vector."""
         state = StateVector(3)
         before = state.get_state_vector().copy()
         for error, targets in (

@@ -1,3 +1,5 @@
+"""Fusion-state labels and index mappings for a fixed tree topology."""
+
 from qitker.backends.anyons.Anyon import Anyon, Charge, fusion_outcomes
 from qitker.backends.anyons.FusionTree import FusionTree
 from qitker.backends.anyons.AnyonicQubit import AnyonicQubit
@@ -489,6 +491,7 @@ class FusionBasis:
         cluster_labels = {}
 
         def visit(node, path):
+            """Record each cluster's charge and return the anyon IDs below this node."""
             if not isinstance(node, tuple):
                 return frozenset((node,))
 

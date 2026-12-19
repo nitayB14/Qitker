@@ -293,6 +293,7 @@ def test_cross_qubit_sigma_rollback_after_r_failure():
     snapshot = capture_system_state(fusion_system)
 
     def fail_r_move(*args, **kwargs):
+        """Interrupt the R-move after recoupling the two qubits."""
         raise RuntimeError("Forced cross-qubit R failure.")
 
     fusion_system._apply_r_move = fail_r_move
@@ -310,6 +311,7 @@ def test_cross_qubit_sigma_rollback_after_undo_failure():
     snapshot = capture_system_state(fusion_system)
 
     def fail_undo(*args, **kwargs):
+        """Interrupt the restoration of the original tree after braiding."""
         raise RuntimeError("Forced cross-qubit undo failure.")
 
     fusion_system._undo_recoupling = fail_undo
@@ -327,6 +329,7 @@ def test_cross_qubit_sigma_rollback_after_history_failure():
     snapshot = capture_system_state(fusion_system)
 
     def fail_record(*args, **kwargs):
+        """Force an error while recording the cross-qubit braid."""
         raise RuntimeError("Forced history failure.")
 
     fusion_system.record_operation = fail_record

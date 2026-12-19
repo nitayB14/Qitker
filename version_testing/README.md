@@ -13,7 +13,9 @@ When adding tests for a new engine, use `Backends/<Engine>/` for correctness and
 
 ## Run all 84 correctness tests
 
-Use PowerShell from the repository root with Python 3.11 or newer, NumPy, and Qiskit installed. This command gives the local checkout priority over installed versions of Qitker and runs each test script in a separate process. It stops at the first failure.
+The full run covers 84 numbered Python scripts across the four suites. A script can contain multiple checks. Use PowerShell from the repository root with Python 3.11 or newer and NumPy installed. The export and comparison scripts also require Qiskit. Both Qitker backends run locally with NumPy, and the correctness suites run without Aer.
+
+This command gives the local checkout priority over installed versions of Qitker and runs each script in a separate process. It stops at the first failure. Performance benchmarks are under `Benchmarks/` and are outside this run.
 
 ```powershell
 $tests = Get-ChildItem -Path version_testing/Frontend, version_testing/Backends -Filter 'T*.py' -Recurse -File |

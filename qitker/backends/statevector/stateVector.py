@@ -14,13 +14,25 @@ class StateVector:
 
     Each instance starts in |00...0>. The amplitude at index i belongs to
     the n-bit binary representation of i, including leading zeros.
+
+    Attributes:
+        qubits_num (int): Number of qubits, including unmeasured qubits.
+        dimension (int): Number of basis states, equal to 2**qubits_num.
+        state_vector (np.ndarray): Flat array of complex128 amplitudes.
     """
 
     def __init__(self, qubits_num: int, *, max_bytes: int = DEFAULT_MAX_BYTES):
         """Allocate 2**qubits_num complex128 amplitudes within the byte budget.
 
-        Both arguments must be positive integers. The budget applies to the
-        vector alone. A request exceeding it raises MemoryError before allocation.
+        Args:
+            qubits_num (int): Positive number of qubits.
+            max_bytes (int): Byte limit for the amplitude array alone.
+                Defaults to 1 GiB. Gates and sampling use additional memory.
+
+        Raises:
+            TypeError: If either argument is not an integer.
+            ValueError: If either argument is less than 1.
+            MemoryError: If the vector exceeds the limit or cannot be allocated.
         """
         for name, value in (("qubits_num", qubits_num), ("max_bytes", max_bytes)):
             if isinstance(value, bool) or not isinstance(value, int):
@@ -47,9 +59,20 @@ class StateVector:
     ) -> None:
         """Apply a finite 2x2 unitary in place wherever all controls are 1.
 
-        Qubit 0 is the leftmost bit. Controls must be distinct qubit indices
-        separate from the target. An empty sequence applies the gate to all
-        amplitude pairs. The temporary result covers only the selected pairs.
+        The tensor view pairs amplitudes that differ only in the target bit.
+        With n qubits and k controls, the gate updates 2**(n - k - 1) pairs.
+        Only those pairs need temporary storage for the product.
+
+        Args:
+            matrix (np.ndarray): Gate in the |0>, |1> basis.
+            target (int): Index of the qubit to update, counting from the left.
+            controllers (tuple[int, ...] | list[int]): Distinct control indices.
+                An empty sequence applies the gate unconditionally.
+
+        Raises:
+            TypeError: If the indices or control sequence have invalid types.
+            ValueError: If an index is invalid or repeated, the target is a
+                control, or the matrix is not a finite 2x2 unitary.
         """
         if isinstance(target, bool) or not isinstance(target, int):
             raise TypeError("target must be an integer.")
@@ -92,8 +115,12 @@ class StateVector:
     def probabilities(self) -> np.ndarray:
         """Return a new array of computational-basis probabilities in index order.
 
-        Correct small rounding errors in the squared norm without modifying the
-        amplitudes. Raise ValueError for nonfinite or unnormalized states.
+        Each entry is the squared magnitude of the corresponding amplitude.
+        Only the returned probabilities are adjusted for rounding errors.
+
+        Raises:
+            ValueError: If the squared norm is nonfinite or differs from
+                one by more than the normalization tolerance.
         """
         with np.errstate(over="ignore", invalid="ignore", under="ignore"):
             probabilities = np.abs(self.state_vector)
@@ -113,8 +140,20 @@ class StateVector:
     ) -> dict[str, int]:
         """Sample the unchanged state and count observed full-width bitstrings.
 
-        Qubit 0 is the leftmost bit. Supply a seeded NumPy generator for
-        reproducible draws. All shots use the same probability distribution.
+        All shots use the same probability distribution.
+
+        Args:
+            shots (int): Number of samples, at least 1.
+            rng (np.random.Generator | None): Optional generator for reproducible
+                sampling. A fresh generator is used when omitted.
+
+        Returns:
+            dict[str, int]: Counts for observed bitstrings, with qubit 0 on
+            the left and leading zeros preserved.
+
+        Raises:
+            TypeError: If shots is not an integer or rng has an invalid type.
+            ValueError: If shots is less than 1 or the state is invalid.
         """
         if isinstance(shots, bool) or not isinstance(shots, int):
             raise TypeError("shots must be an integer.")

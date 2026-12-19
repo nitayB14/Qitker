@@ -1,3 +1,5 @@
+"""Record circuit operations and run them on the selected backend."""
+
 #==============================================
 #        Fibonacci Anyons Quantum DSL 
 #==============================================
@@ -257,16 +259,18 @@ class circuit:
         operations without sampling measurement outcomes.
 
         Args:
-            backend (str): Backend for this run. Defaults to "anyons".
+            backend (str): "anyons" (default) or "statevector" for this run.
 
         Returns:
-            The backend's execution result. The anyonic backend returns the
-            initial fusion tree as a nested tuple of anyon IDs.
+            tuple: Initial fusion tree of anyon IDs for "anyons".
+            np.ndarray: Final amplitudes in binary order for "statevector",
+                with qubit 0 on the left.
 
         Raises:
             TypeError: If the circuit has no qubits or backend is not a string.
             ValueError: If the backend name is unknown.
-            NotImplementedError: If the backend or a gate is not implemented.
+            NotImplementedError: If the selected backend cannot apply a gate.
+            MemoryError: If the state vector exceeds the allocation limit.
         """
 
         if len(self._qubitsArray) == 0:
@@ -355,17 +359,20 @@ class circuit:
 
         Args:
             shots (int): Number of samples to take. Defaults to 1024.
-            backend (str): Backend for this run. Defaults to "anyons".
+            backend (str): "anyons" (default) or "statevector" for this run.
 
         Returns:
-            The backend's report with filtered counts and execution details.
+            MeasurementResult: Filtered counts and the full state vector.
+            The anyonic backend returns an AnyonicReport with additional
+            braid history, fidelity and leakage information.
 
         Raises:
             TypeError: If the circuit has no qubits, shots is not an integer,
                 or backend is not a string.
             ValueError: If shots is less than 1, no qubits are marked for
                 measurement, or the backend name is unknown.
-            NotImplementedError: If the backend or a gate is not implemented.
+            NotImplementedError: If the selected backend cannot apply a gate.
+            MemoryError: If the state vector exceeds the allocation limit.
         """
 
         self._lastMeasurement = None

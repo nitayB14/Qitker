@@ -15,7 +15,10 @@ from qitker.compiler.reporter.reporterObject import reporterObject
 
 
 class AnyonicReportTests(unittest.TestCase):
+    """Check the physical details added to the shared measurement result."""
+
     def test_hadamard_report_and_tree_snapshots(self):
+        """Verify the tree snapshots and braid history of a Hadamard run."""
         circ = circuit()
         qubit(circ).H()
         circ.barrier()
@@ -47,6 +50,7 @@ class AnyonicReportTests(unittest.TestCase):
         self.assertIn(str(report.getFinalStateVector()), debug)
 
     def test_legacy_constructor(self):
+        """Check that the original constructor still accepts a single tree."""
         circ = circuit()
         qubit(circ)
         initial = ((1, 2), (3, 4))
@@ -59,6 +63,7 @@ class AnyonicReportTests(unittest.TestCase):
         self.assertEqual(report.getCounts(), {"0": 1})
 
     def test_filtered_leakage_and_physical_probability(self):
+        """Keep leakage last and distinguish its sampled count from its probability."""
         circ = circuit()
         qubit(circ, measured=False)
         measured = qubit(circ)
@@ -69,30 +74,31 @@ class AnyonicReportTests(unittest.TestCase):
         # Prepare 25% physical leakage and force a sample with 50% leakage.
         for index in (logical["00"], logical["10"], logical["01"], leak):
             space.state_vector[index] = 0.5
-        samples = [logical["00"], logical["10"], logical["01"], logical["01"]] + [leak] * 4
+        samples = [logical["00"], logical["10"]] + [logical["01"]] * 3 + [leak] * 5
         with (
             patch("qitker.compiler.circuit.create_execution", return_value=run),
             patch.object(space, "measure_once", side_effect=samples),
         ):
-            report = circ.measure(8)
+            report = circ.measure(len(samples))
 
         self.assertEqual(report.getNumberOfAnyons(), 8)
         self.assertEqual(report.getFinalStateVector().size, 13)
         self.assertEqual(report.getLeakageProbability(), 0.25)
         self.assertIn("25.0000%", str(report))
-        self.assertEqual(report.getCounts(), {"0": 2, "1": 2, "LEAKAGE": 4})
+        self.assertEqual(report.getCounts(), {"0": 2, "1": 3, "LEAKAGE": 5})
         self.assertEqual(report.getPercentage(), (
-            "0: 2 shots  ;  25.00%\n"
-            "1: 2 shots  ;  25.00%\n"
-            "LEAKAGE: 4 shots  ;  50.00%\n"
+            "1: 3 shots  ;  30.00%\n"
+            "0: 2 shots  ;  20.00%\n"
+            "LEAKAGE: 5 shots  ;  50.00%\n"
         ))
-        self.assertEqual(report.getOutcome(), "0")
-        self.assertEqual(report.selectResult(2), "1")
-        self.assertEqual(measured.getValue(), 1)
+        self.assertEqual(report.getOutcome(), "1")
+        self.assertEqual(report.selectResult(2), "0")
+        self.assertEqual(measured.getValue(), 0)
         with self.assertRaises(ValueError):
             report.selectResult(3)
 
     def test_only_leakage(self):
+        """Display a leakage-only result without offering a selectable bitstring."""
         circ = circuit()
         qubit(circ)
         qubit(circ)
@@ -103,6 +109,7 @@ class AnyonicReportTests(unittest.TestCase):
         with patch("qitker.compiler.circuit.create_execution", return_value=run):
             report = circ.measure(4)
         self.assertEqual(report.getCounts(), {"LEAKAGE": 4})
+        self.assertEqual(report.getPercentage(), "LEAKAGE: 4 shots  ;  100.00%\n")
         self.assertEqual(report.getLeakageProbability(), 1.0)
         with self.assertRaises(ValueError):
             report.getOutcome()

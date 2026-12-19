@@ -27,6 +27,7 @@ class braid_searching:
     """
 
     def __init__(self, qubits_num, gate, target, controllers=()):
+        """Validate the qubits and prepare the target matrix and braid generators."""
         self.qubits_num = qubits_num
         self.gate = gate
         self.target = target

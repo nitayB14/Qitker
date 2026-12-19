@@ -1,3 +1,5 @@
+"""Execute recorded circuit gates using stored Fibonacci braid sequences."""
+
 import json
 import numpy as np
 
@@ -208,7 +210,11 @@ class execution:
         return self._fusionSystem.hilbertSpace.get_state_vector()
 
     def build_report(self, *, counts, shots, total_gates, execution_time) -> AnyonicReport:
-        """Combine filtered circuit counts with the details of this anyonic run."""
+        """Build an AnyonicReport from filtered counts and the full physical state.
+
+        The report keeps both tree snapshots. Fidelity and leakage probability
+        come from the physical state, independently of the sampled counts.
+        """
         return AnyonicReport(
             structure=self._initial_structure,
             final_structure=self._fusionSystem.tree.to_ids(),
@@ -264,6 +270,7 @@ class execution:
             
     #returning string with basic information on the execution
     def __repr__(self):
+        """Return the number of braids applied in this run."""
         output = "Execution:\nNumber of braids: " + str(self._braidsNumber)
         
         return output

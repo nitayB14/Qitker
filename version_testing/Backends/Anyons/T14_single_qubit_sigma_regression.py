@@ -124,6 +124,7 @@ def test_sigma2_failure_rolls_back_system():
     braid_before = fusion_system.hilbertSpace.local_braid_operators[0].copy()
 
     def fail_r_move(*args, **kwargs):
+        """Interrupt sigma2 at its R-move to check rollback of the earlier F-moves."""
         # Sigma2 has already performed two F-moves at this point, so the
         # outer sigma transaction must undo more than the failing R call.
         raise RuntimeError("Forced sigma2 R failure.")

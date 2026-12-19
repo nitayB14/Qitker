@@ -14,7 +14,10 @@ from statevector_test_helpers import assert_matches_qiskit
 
 
 class QiskitSingleQubitTests(unittest.TestCase):
+    """Check basis order and single-qubit gates against direct Qiskit circuits."""
+
     def test_all_basis_states_through_five_qubits(self):
+        """Verify each binary index before comparing the full state with Qiskit."""
         for width in range(1, 6):
             for index in range(1 << width):
                 bits = format(index, f"0{width}b")
@@ -30,6 +33,7 @@ class QiskitSingleQubitTests(unittest.TestCase):
                     assert_matches_qiskit(actual, reference)
 
     def test_gates_at_every_target_on_complex_inputs(self):
+        """Compare fixed gates and rotations at all three target positions."""
         cases = [(name, ()) for name in ("H", "X", "Y", "Z", "S", "T")]
         for name in ("RX", "RY", "RZ"):
             for angle in (0, -0.73, np.pi / 2, np.pi, 2 * np.pi):
@@ -51,6 +55,7 @@ class QiskitSingleQubitTests(unittest.TestCase):
                     assert_matches_qiskit(circ.execute(backend="statevector"), reference)
 
     def test_comparison_accepts_only_global_phase(self):
+        """Accept a common phase and reject a sign change on just one amplitude."""
         reference = QuantumCircuit(1)
         reference.h(0)
         plus = np.array([1, 1]) / np.sqrt(2)

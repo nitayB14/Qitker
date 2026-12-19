@@ -14,7 +14,10 @@ from qitker.backends.statevector.stateVector import StateVector
 
 
 class MeasurementTests(unittest.TestCase):
+    """Check sampling from a fixed state without changing its amplitudes."""
+
     def test_deterministic_states_and_leading_zeros(self):
+        """Preserve the full bit width when only one outcome is possible."""
         state = StateVector(4)
         self.assertEqual(state.run_measurements(1), {"0000": 1})
         state.apply_gate(gates.X, 1)
@@ -24,6 +27,7 @@ class MeasurementTests(unittest.TestCase):
         self.assertIs(type(counts["0101"]), int)
 
     def test_seeded_sampling_uses_born_weights(self):
+        """Compare seeded draws with the known probabilities of a rotated qubit."""
         state = StateVector(3)
         state.apply_gate(gates.X, 2)
         state.apply_gate(gates.RY(np.pi / 3), 0)
@@ -35,6 +39,7 @@ class MeasurementTests(unittest.TestCase):
         self.assertEqual(result, {"001": low, "101": shots - low})
 
     def test_entangled_shots_do_not_collapse_the_state(self):
+        """Reuse one distribution per call and preserve the entangled state."""
         for n in (2, 3, 6):
             with self.subTest(qubits=n):
                 state = StateVector(n)
@@ -52,6 +57,7 @@ class MeasurementTests(unittest.TestCase):
                 np.testing.assert_array_equal(state.get_state_vector(), before)
 
     def test_interference_after_sampling(self):
+        """Recover the zero state by applying a second Hadamard after sampling."""
         state = StateVector(1)
         state.apply_gate(gates.H, 0)
         state.run_measurements(32, rng=np.random.default_rng(9))
@@ -59,6 +65,7 @@ class MeasurementTests(unittest.TestCase):
         self.assertEqual(state.run_measurements(32), {"0": 32})
 
     def test_invalid_shots(self):
+        """Require a positive integer number of shots."""
         state = StateVector(1)
         for error, values in (
             (TypeError, (False, True, 1.0, "2", None)),
@@ -70,6 +77,7 @@ class MeasurementTests(unittest.TestCase):
                         state.run_measurements(shots)
 
     def test_invalid_generator(self):
+        """Reject an unsupported random number generator."""
         with self.assertRaisesRegex(TypeError, "rng"):
             StateVector(1).run_measurements(4, rng=75)
 

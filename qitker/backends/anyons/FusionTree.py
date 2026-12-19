@@ -1,3 +1,4 @@
+"""Binary tree structure and grouping of Fibonacci anyons."""
 
 class FusionTree:
     """
@@ -264,6 +265,7 @@ class FusionTree:
         """
 
         def replace_recursive(node, remaining_path):
+            """Rebuild the path to the replacement, keeping the other branches intact."""
             if len(remaining_path) == 0:
                 return replacement
 
@@ -440,9 +442,11 @@ class FusionTree:
 
 
     def __str__(self):
+        """Return the nested structure of the fusion tree."""
         return f"{self.structure}"
 
     def __repr__(self):
+        """Return the tree with its structure and anyon leaves."""
         return f"FusionTree(structure={self.structure!r})"
 
 

@@ -35,7 +35,10 @@ def build_random_circuit(width, seed):
 
 
 class QiskitCircuitTests(unittest.TestCase):
+    """Check complete circuits against Qiskit state vectors."""
+
     def test_seeded_mixed_circuits(self):
+        """Check seeded circuits against Qiskit and retain the vector after sampling."""
         for width in range(2, 7):
             for case in range(10):
                 seed = 7800 + 10 * width + case
@@ -54,6 +57,7 @@ class QiskitCircuitTests(unittest.TestCase):
                         self.assertRegex(bits, "^[01]+$")
 
     def test_grover_with_register_equality_and_uncomputed_marker(self):
+        """Check the equality oracle against a phase flip and read the search bits."""
         circ = circuit()
         search = qRegister(circ, size=2)
         value = qRegister(circ, initialize="10", measured=False)

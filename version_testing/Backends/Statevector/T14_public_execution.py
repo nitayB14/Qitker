@@ -12,7 +12,10 @@ from qitker import circuit, qRegister, qubit
 
 
 class PublicExecutionTests(unittest.TestCase):
+    """Check state vectors returned by circuit.execute()."""
+
     def test_bell_state_without_sampling(self):
+        """Verify Bell amplitudes without creating a measurement selection."""
         circ = circuit()
         control, target = qubit(circ), qubit(circ)
         control.H()
@@ -25,6 +28,7 @@ class PublicExecutionTests(unittest.TestCase):
             target.getValue()
 
     def test_three_control_rotation_in_circuit_order(self):
+        """Apply a controlled X rotation to an interior qubit with no measured bits."""
         circ = circuit()
         reg = qRegister(circ, initialize="1011", measured=False)
         reg[1].rotateXif([reg[3], reg[0], reg[2]], np.pi)
@@ -35,6 +39,7 @@ class PublicExecutionTests(unittest.TestCase):
         )
 
     def test_each_run_starts_fresh_and_preserves_earlier_vectors(self):
+        """Preserve earlier vectors across repeated runs and circuit edits."""
         circ = circuit()
         reg = qRegister(circ, initialize="10")
         first = circ.execute(backend="statevector")
@@ -47,6 +52,7 @@ class PublicExecutionTests(unittest.TestCase):
         np.testing.assert_array_equal(third, [0, 0, 0, 1])
 
     def test_empty_circuit_is_rejected(self):
+        """Reject execution before the first qubit has been added."""
         with self.assertRaises(TypeError):
             circuit().execute(backend="statevector")
 

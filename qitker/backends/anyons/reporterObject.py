@@ -4,14 +4,29 @@ from qitker.compiler.reporter.measurementResult import MeasurementResult
 
 
 class AnyonicReport(MeasurementResult):
-    """Extend a measurement result with braid history and fusion-space data."""
+    """Extend a measurement result with braid history and fusion-space data.
+
+    Attributes:
+        _anyonsNumber (int): Number of anyons across all circuit qubits.
+        _initial_structure: Fusion tree before the recorded gates.
+        _final_structure: Fusion tree after execution, if supplied.
+        _anyonMove (str): Formatted physical operation history.
+        _totalBraids (int): Number of braids, including routing.
+        _outputStateFidelity (str): Fidelity formatted as a percentage.
+        _leakageProbability (float): Probability outside the computational
+            subspace, computed from the physical state.
+    """
 
     def __init__(
         self, structure, anyonMove, totalGates, totalBraids, shotsNumber,
         outputStateFidelity, percentage, finalStateVector, leakageProbability,
         executionTime, ownerCircuit, *, final_structure=None,
     ):
-        """Keep the original reporterObject arguments, including the initial tree."""
+        """Store the physical run details using the original reporterObject arguments.
+
+        structure is the initial tree. Older callers may omit final_structure.
+        percentage holds shot counts, including LEAKAGE when sampled.
+        """
         super().__init__(
             counts=percentage,
             shots=shotsNumber,
@@ -61,6 +76,7 @@ class AnyonicReport(MeasurementResult):
         return self._leakageProbability
 
     def _compilation_rows(self):
+        """Include braid counts, fidelity and leakage in the compilation section."""
         return (
             ("Number of anyons", self._anyonsNumber),
             ("Total gates", self._totalGates),
@@ -72,6 +88,7 @@ class AnyonicReport(MeasurementResult):
         )
 
     def _debug_details(self):
+        """Show both fusion trees and the braid history before the physical state."""
         return (
             f"Initial structure: {self._initial_structure}\n"
             f"Final structure: {self._final_structure}\n"

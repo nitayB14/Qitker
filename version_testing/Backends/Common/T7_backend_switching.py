@@ -34,13 +34,17 @@ def create_with_dummy(backend, owner):
 
 
 class BackendSwitchingTests(unittest.TestCase):
+    """Check reports and selections when one circuit changes backends."""
+
     def setUp(self):
+        """Prepare a measured qubit and a helper with the test backend available."""
         self.circ = circuit()
         self.helper = qubit(self.circ, measured=False)
         self.data = qubit(self.circ)
         self.enterContext(patch("qitker.compiler.circuit.create_execution", create_with_dummy))
 
     def test_switch_and_return_to_default(self):
+        """Keep previous reports readable while only the latest can select a result."""
         first = self.circ.measure(4, backend="anyons")
         first_run = self.circ._ex
         first_state = first.getFinalStateVector().copy()
@@ -80,6 +84,7 @@ class BackendSwitchingTests(unittest.TestCase):
         self.assertFalse(np.shares_memory(first.getFinalStateVector(), last.getFinalStateVector()))
 
     def test_operations_and_shared_matrices_are_preserved(self):
+        """Verify that switching engines preserves gate records and shared matrices."""
         self.helper.H()
         self.circ.barrier()
         self.data.cx(self.helper)
@@ -99,6 +104,7 @@ class BackendSwitchingTests(unittest.TestCase):
                     np.testing.assert_array_equal(getattr(gates, name), expected)
 
     def test_recovery_after_rejected_backend(self):
+        """Verify that a failed measurement clears the selection before a new run."""
         previous = self.circ.measure(4, backend="dummy")
         previous.selectResult()
         with self.assertRaises(ValueError):

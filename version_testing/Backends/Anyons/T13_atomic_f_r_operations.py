@@ -132,6 +132,7 @@ def test_history_failure_rolls_back_completed_move():
     state_before = fusion_system.hilbertSpace.state_vector.copy()
 
     def fail_record(operation):
+        """Fail after appending the operation to exercise history rollback."""
         # Fail after mutation to verify that the outer transaction also
         # restores history, rather than only the physical state.
         fusion_system.operation_history.append(operation)

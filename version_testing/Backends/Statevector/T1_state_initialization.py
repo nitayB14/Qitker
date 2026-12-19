@@ -13,7 +13,10 @@ from qitker.backends.statevector.stateVector import StateVector
 
 
 class StateInitializationTests(unittest.TestCase):
+    """Check the initial state and the size of its amplitude array."""
+
     def test_zero_state(self):
+        """Verify that only the all-zero basis state has a nonzero amplitude."""
         for n in (1, 2, 3, 11):
             with self.subTest(qubits=n):
                 state = StateVector(n)
@@ -30,6 +33,7 @@ class StateInitializationTests(unittest.TestCase):
                 self.assertEqual(np.linalg.norm(vector), 1)
 
     def test_independent_buffers(self):
+        """Check that changing one state leaves a second state intact."""
         first = StateVector(2).get_state_vector()
         second = StateVector(2).get_state_vector()
         self.assertFalse(np.shares_memory(first, second))
@@ -37,6 +41,7 @@ class StateInitializationTests(unittest.TestCase):
         np.testing.assert_array_equal(second, [1, 0, 0, 0])
 
     def test_invalid_arguments(self):
+        """Require positive integers for the qubit count and byte limit."""
         cases = (
             (TypeError, (True, False, 2.0, "2", None)),
             (ValueError, (0, -1)),
@@ -51,6 +56,7 @@ class StateInitializationTests(unittest.TestCase):
                             StateVector(**args)
 
     def test_budget_checked_before_allocation(self):
+        """Reject oversized vectors before requesting memory from NumPy."""
         self.assertEqual(StateVector(3, max_bytes=128).get_state_vector().nbytes, 128)
         with patch.object(np, "zeros") as allocate:
             with self.assertRaises(MemoryError):

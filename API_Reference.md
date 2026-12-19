@@ -1,6 +1,6 @@
 # Qitker API Reference
 
-[Project overview](D0_Project_Overview.md) · [Installation](../../README.md#installation)
+[Project overview](Documentation/English/D0_Project_Overview.md) · [Installation](README.md#installation)
 
 This reference introduces Qitker's circuit-building API in a progressive order. Section 1 covers the core objects, initialization, and register access. Section 2 covers single-qubit gates and rotations, including their matrices and API aliases. Section 3 covers register operations, circuit barriers, drawing, and structural inspection. Section 4 covers controlled gates, conditions, and ancilla-assisted register operations. Section 5 covers execution, measurement results, fidelity, leakage, and simulation limits. Section 6 covers Qiskit export, external simulation, and result decoding. Section 7 provides a method index and technical appendix.
 
@@ -94,7 +94,7 @@ $$
 
 A gate matrix acts as $|\psi'\rangle = U|\psi\rangle$. For a displayed pair of qubits $(a,b)$, the basis order is $(|00\rangle, |01\rangle, |10\rangle, |11\rangle)$, with `a` on the left. Matrices for controlled gates must also identify which qubit is the control and which is the target. Rotation angles are in radians.
 
-Matrices describe the intended logical operation. Execution through stored anyon braids may approximate that operation and may introduce leakage.
+The `"statevector"` backend applies these matrices directly to the logical state. The default `"anyons"` backend uses stored braid sequences to approximate the logical gates and may introduce leakage.
 
 <a id="12-circuit"></a>
 
@@ -110,7 +110,19 @@ The constructor takes no arguments. The new circuit has no qubits, no operations
 
 Qubits receive circuit-wide indices in creation order, starting at zero. Every control, target, and helper participating in an operation must belong to the same circuit. A circuit may contain several registers and individually created qubits.
 
-Creating the circuit itself produces no quantum gate. The anyonic backend requires at least one qubit to execute a circuit, and measurement requires at least one qubit marked for measurement. The version 1 limit of two controls per gate is not a limit of three qubits per circuit.
+**Execution and export.** Qitker records the same operations for both backends. Choose the backend when calling `execute()` or `measure()`. The choice applies to that call alone.
+
+```text
+Recorded circuit
+    ├── execute() or measure()
+    │   ├── backend="anyons"       Fibonacci anyons and braids (default)
+    │   └── backend="statevector"  Ideal gate matrices
+    └── exportCircuit("qiskit")    Qiskit QuantumCircuit
+```
+
+Qitker loads each backend on first use. Building or exporting a circuit requires neither backend. Both run locally without Qiskit, and only the anyonic backend loads the braid sequences.
+
+Each run starts in the all-zero state and applies the recorded operations in order, including any initialization X gates. Both backends require at least one qubit. `execute()` runs without sampling and returns the initial fusion tree for `"anyons"` or the final state vector for `"statevector"`. `measure()` requires at least one qubit marked for measurement and returns a measurement report.
 
 <a id="13-qubit"></a>
 
@@ -227,7 +239,16 @@ Qitker reads register strings from left to right. For a register initialized wit
 
 Thus index 0 is the leftmost, most-significant bit of the register's binary representation. A register position is distinct from a circuit-wide index: earlier allocations may shift the circuit-wide indices, as in the preceding example.
 
-Qitker's measurement bitstrings follow circuit creation order, omitting qubits with `measured=False`. Register boundaries are not inserted into the bitstring.
+**State vector.** For a circuit of $n$ qubits, `network.execute(backend="statevector")` returns a one-dimensional NumPy array of $2^n$ complex amplitudes. The binary representation of an array index gives the basis state, with circuit qubit 0 on the left. For example, the three-qubit state $|100\rangle$ has its only nonzero amplitude at index 4.
+
+```python
+network = circuit()
+register = qRegister(network, initialize="100")
+vector = network.execute(backend="statevector")
+print(vector[4])  # (1+0j)
+```
+
+**Measurement.** The state vector includes all qubits. Measurement bitstrings from either backend follow circuit creation order, omitting qubits with `measured=False`. Register boundaries are not inserted into the bitstring.
 
 Qiskit displays classical bitstrings in reverse classical-index order. When using Qitker's exported measurement mapping, reversing a plain result bitstring restores Qitker's measured-qubit order. The mapping and decoding must be reconsidered if the exported circuit's classical registers or measurements are changed.
 
@@ -455,12 +476,12 @@ A global phase multiplying the entire state does not change measurement probabil
 
 The frontend records the gate selected by the method name. For example, `halfPhase()` records S, whereas `rotateZ(math.pi / 2)` records RZ with an angle; it does not become an S operation.
 
-| Gate family | Circuit construction and Qiskit export | Version 1 anyonic execution |
-| --- | --- | --- |
-| H, X, Y, Z, S, T and their aliases | Supported; mapped as listed in section 2.1. | Supported through stored braid sequences, with approximation and possible leakage. |
-| RX, RY, RZ and their aliases | Supported with the supplied angle. | Unsupported: parameterized rotations are not implemented by the current anyonic execution path. |
+| Gate family | Anyonic execution | Statevector execution | Qiskit export |
+| --- | --- | --- | --- |
+| H, X, Y, Z, S, T and their aliases | Stored braid sequences, with approximation and possible leakage. | The matrices in sections 2.2–2.7. | As listed in section 2.1. |
+| RX, RY, RZ and their aliases | Unsupported. | The matrices in sections 2.8–2.10 with the supplied angle in radians. | The corresponding rotation with the supplied angle. |
 
-Use Qiskit export to simulate the rotation examples above. Even a special angle such as `rotateX(math.pi)` remains a rotation operation and is not automatically routed to the stored X braid sequence.
+Use `backend="statevector"` to run the rotation examples above in Qitker. Even a special angle such as `rotateX(math.pi)` remains a rotation operation and is not automatically routed to the stored X braid sequence.
 
 For a register, the same names and angles apply independently to every element:
 
@@ -468,7 +489,8 @@ For a register, the same names and angles apply independently to every element:
 network = circuit()
 register = qRegister(network, size=3)
 register.quarterPhase()       # Three T operations: T tensor T tensor T.
-register.rotateY(math.pi / 4) # Three RY(pi/4) operations; use Qiskit export.
+register.rotateY(math.pi / 4) # Three RY(pi/4) operations.
+vector = network.execute(backend="statevector")
 ```
 
 None of the methods in this section accepts `control`, `where`, or `ancilla`. Conditional variants have separate method names. There are no dedicated `sdg()` or `tdg()` methods in the current API; logically, $S^\dagger=S^3$ and $T^\dagger=T^7$ can be expressed by repeated calls to the existing gates.
@@ -508,7 +530,7 @@ for current_qubit in register[:1]:
     current_qubit.flip()  # Acts only on register[0].
 ```
 
-A slice is a Python list, so `register[:1].flip()` is not valid. For an $n$-qubit register, a fixed gate or rotation call appends $n$ operations. Its execution support is the same as that of the underlying gate; register operations do not make parameterized rotations available in the anyonic backend.
+A slice is a Python list, so `register[:1].flip()` is not valid. For an $n$-qubit register, a fixed gate or rotation call appends $n$ operations. Both backends support the fixed gates. Use `"statevector"` for register rotations, as in [section 2.11](#211-phase-relationships-and-execution-support).
 
 <a id="32-swap"></a>
 
@@ -547,7 +569,7 @@ b.flipIf(a)  # a controls X on b.
 a.flipIf(b)  # b controls X on a.
 ```
 
-This block explains the decomposition; do not append it after `a.swap(b)` unless a second SWAP is intended. The exporter emits three `qc.cx(...)` calls, not `qc.swap(...)`. The anyonic backend executes the corresponding CX braid sequences. SWAP itself adds three logical gates, excluding any earlier initialization gates.
+This block explains the decomposition. Appending it after `a.swap(b)` would apply a second SWAP. The anyonic backend executes the three CX braid sequences. The statevector backend applies X to each target when its control is one. The exporter emits three `qc.cx(...)` calls. SWAP itself adds three logical gates, excluding any earlier initialization gates.
 
 A non-qubit operand raises `TypeError`. Swapping a qubit with itself or with a qubit from another circuit raises `ValueError`. There is no whole-register `swap()` method; exchange chosen qubits individually.
 
@@ -593,7 +615,7 @@ register.shiftLeft(1)   # Ideal contents: 0011.
 register.shiftRight(1)  # Restores the ideal contents: 1001.
 ```
 
-**Translation to gates.** Qitker constructs the required permutation using qubit SWAPs, each expanded into three CX gates. For a four-qubit left shift by one, it swaps positions `(0, 1)`, then `(1, 2)`, then `(2, 3)`: nine CX gates in total. Other amounts can use different SWAP sequences. Qiskit export preserves the generated CX operations; the anyonic backend executes their stored braid sequences.
+**Translation to gates.** Qitker constructs the required permutation using qubit SWAPs, each expanded into three CX gates. For a four-qubit left shift by one, it swaps positions `(0, 1)`, then `(1, 2)`, then `(2, 3)`: nine CX gates in total. Other amounts can use different SWAP sequences. Both backends and the Qiskit exporter use the same sequence of CX gates.
 
 The register retains the same qubit objects at the same Python positions. Thus `register[0]` still refers to the original object, but its quantum contents have changed. In contrast, `register[::-1]` only returns references in reverse order and adds no quantum operation.
 
@@ -615,7 +637,7 @@ register.flip()
 
 A barrier is a circuit directive, not a quantum gate with its own unitary matrix. It leaves the state unchanged. Qitker stores it as an operation named `"barrier"`, displays it with `@` markers, and exports it as `qc.barrier()`.
 
-The anyonic executor skips barriers. They add no braids and are excluded from the measurement report's logical gate count, although they remain present in `getOperationVector()`. Adding a barrier still invalidates a previously selected measurement result, just as adding another operation does.
+Both backends skip barriers. They add no braids and are excluded from the measurement report's logical gate count, although they remain present in `getOperationVector()`. Adding a barrier still invalidates a previously selected measurement result, just as adding another operation does.
 
 ### 3.5 Drawing and text information
 
@@ -806,7 +828,7 @@ CCY=\mathrm{diag}(I_6,Y),\qquad
 CCZ=\mathrm{diag}(1,1,1,1,1,1,1,-1).
 $$
 
-CCX swaps only $|110\rangle$ and $|111\rangle$. CCS and CCT similarly multiply only $|111\rangle$ by $i$ and $e^{i\pi/4}$, respectively. The same construction defines gates with more controls, but their anyonic execution support is limited as described in [section 4.9](#49-translation).
+CCX swaps only $|110\rangle$ and $|111\rangle$. CCS and CCT similarly multiply only $|111\rangle$ by $i$ and $e^{i\pi/4}$, respectively. The statevector backend supports the same construction with any number of distinct controls available in the circuit. The anyonic backend supports up to two active controls per generated gate, as described in [section 4.9](#49-translation).
 
 <a id="44-where"></a>
 
@@ -926,7 +948,7 @@ The middle call further expands to X on both right-hand qubits, CCX on the targe
 - `left[:] == right[:]` uses Python list equality. For lists or slices, use `target.flipIf(left[:], where=right[:])` instead. Both sides must normalize to lists; a bare qubit must be compared with a bare qubit.
 - Do not supply an explicit `where` alongside an equality expression; this raises `TypeError`.
 
-These expressions are not classical measurement tests. In particular, `if left == right:` does not check quantum values: the current condition object's boolean conversion checks Python operand identity. Do not combine these conditions with Python `and`, `or`, or `not`, chained comparisons, or bitwise `&`/`|`. There is no dedicated API for general logical combinations, `!=`, or ordering comparisons. More complex predicates can be constructed explicitly with flag qubits and reversible gates, as in [EX3](D3_advanced_grover.md).
+These expressions are not classical measurement tests. In particular, `if left == right:` does not check quantum values: the current condition object's boolean conversion checks Python operand identity. Do not combine these conditions with Python `and`, `or`, or `not`, chained comparisons, or bitwise `&`/`|`. There is no dedicated API for general logical combinations, `!=`, or ordering comparisons. More complex predicates can be constructed explicitly with flag qubits and reversible gates, as in [EX3](Documentation/English/D3_advanced_grover.md).
 
 <a id="46-controlled-rotations"></a>
 
@@ -966,7 +988,18 @@ target.rotateZif(controls, angle=math.pi / 3, where="01")
 # Records X on controls[0], a two-control RZ(pi/3), then X on controls[0].
 ```
 
-These operations require Qiskit export for execution in the current version. Special angles are not automatically converted to stored fixed gates.
+The statevector backend supports all three controlled rotations. For example, with three controls in $|111\rangle$, a controlled $R_Y(\pi)$ takes the target from $|0\rangle$ to $|1\rangle$.
+
+```python
+network = circuit()
+controls = qRegister(network, initialize="111")
+target = qubit(network)
+target.rotateYif(controls, angle=math.pi)
+result = network.measure(shots=128, backend="statevector")
+print(result.getCounts())  # {'1111': 128}
+```
+
+Controlled rotations can also be exported to Qiskit. The anyonic backend does not support them, even at special angles.
 
 **Controlled phases are not controlled RZ rotations.** For example, CT is $\mathrm{diag}(1,1,1,e^{i\pi/4})$, whereas $CR_Z(\pi/4)$ is $\mathrm{diag}(1,1,e^{-i\pi/8},e^{i\pi/8})$. Unlike the single-qubit T/RZ relationship, the difference is not a global phase on the full two-qubit system. If replacing CT with $CR_Z(\pi/4)$, an additional $\mathrm{diag}(1,e^{i\pi/8})$ on the control would be needed. `quarterPhaseIf` exports the controlled T gate directly and needs no such correction.
 
@@ -1044,13 +1077,13 @@ To reuse the condition for a rotation, write, for example, `targets.rotateYif(co
 
 **When it helps.** If a conditional gate on one target expands to $B_U$ logical operations, direct application to $m$ targets uses $mB_U$ operations. The assisted path uses $2B_X+m$: two evaluations of the condition into the helper plus one singly controlled U per target. For a static pattern with $z$ zero positions, $B_U=B_X=2z+1$. For equality between disjoint width-$n$ operands, $B_U=B_X=4n+1$. These count recorded logical operations, not primitive Qiskit decompositions, braids, or execution time. An ancilla is therefore not automatically cheaper, especially for simple conditions or small target registers.
 
-**It does not bypass backend limits.** Computing a condition with three active controls into the helper still creates a three-control X gate. No automatic decomposition into gates with at most two controls is performed by this API.
+**Backend limits.** Computing a condition with three active controls into the helper still creates a three-control X gate. The statevector backend can execute this gate. It exceeds the anyonic limit even if each subsequent gate has only the helper as its control.
 
 <a id="49-translation"></a>
 
 ### 4.9 Gate translation and execution support
 
-There are two distinct translation stages: Qitker expands patterns, comparisons, and ancilla constructions into logical operations; the exporter then converts each recorded operation to Qiskit. Further decomposition by Qiskit's `transpile` is separate.
+Qitker expands patterns, comparisons, and ancilla constructions into logical operations when building the circuit. Both backends use these recorded operations. For Qiskit export, the following table gives the translation of each operation. Further decomposition by Qiskit's `transpile` is separate.
 
 | Recorded operation | Exported Qiskit operation |
 | --- | --- |
@@ -1062,14 +1095,14 @@ There are two distinct translation stages: Qitker expands patterns, comparisons,
 
 The current controlled-gate families do not include controlled H, arbitrary user-supplied U, or a dedicated controlled-SWAP method. The symbol U in this chapter describes the mathematics of the supported families, not an additional `controlledU` API.
 
-| Construction | Version 1 anyonic execution | Qiskit export |
-| --- | --- | --- |
-| Controlled X/Y/Z/S/T with one or two active controls | Stored CX/CY/CZ/CS/CT and CCX/CCY/CCZ/CCS/CCT braid sequences. | Supported. |
-| The same gates with more than two active controls | Unsupported. | Supported. |
-| Controlled RX/RY/RZ, including special or zero angles | Unsupported. | Supported. |
-| `where`, equality, register targets, and `ancilla` | Supported only if every generated gate is supported. | Supported for valid inputs to the described APIs. |
+| Construction | Anyonic execution | Statevector execution | Qiskit export |
+| --- | --- | --- | --- |
+| Controlled X/Y/Z/S/T with one or two active controls | Stored CX/CY/CZ/CS/CT and CCX/CCY/CCZ/CCS/CCT braid sequences. | Supported. | Supported. |
+| The same gates with more than two active controls | Unsupported. | Supported. | Supported. |
+| Controlled RX/RY/RZ, including special or zero angles | Unsupported. | Supported with any valid number of controls. | Supported. |
+| `where`, equality, register targets, and `ancilla` | Supported only if every generated gate is supported. | Supported for valid inputs. | Supported for valid inputs. |
 
-For example, `where="1xx0"` has only two active controls and can produce a supported fixed gate, even though four controls were supplied. Equality between two disjoint three-qubit registers produces a three-control target gate and exceeds the anyonic limit. The restriction concerns each generated gate, not the total number of qubits in the circuit.
+For example, `where="1xx0"` has only two active controls and can produce a supported fixed gate, even though four controls were supplied. Equality between two disjoint three-qubit registers produces a three-control target gate and exceeds the anyonic limit. The statevector backend supports both examples. The anyonic two-control limit applies separately to each generated gate, regardless of the total number of qubits in the circuit.
 
 <a id="410-validation"></a>
 
@@ -1094,20 +1127,20 @@ For a measured classical decision, use a selected measurement value and ordinary
 
 ## 5. Execution, measurement, and results
 
-The methods in this chapter run Qitker's anyonic simulator. They compare the physical braid output with the ideal logical circuit and sample the resulting state. Exporting to Qiskit is a separate path: external execution does not populate Qitker's measurement report or selected values.
+Use `execute()` to run a recorded circuit and `measure()` to sample its final state. Both methods support the anyonic and statevector backends. Use the report from `measure()` to select an outcome for the circuit. See [section 6](#6-qiskit-export-and-execution-paths) for reading results from a Qiskit simulator.
 
 <a id="51-execution"></a>
 
 ### 5.1 Execute or measure a circuit
 
-| Method | Behavior | Return value |
-| --- | --- | --- |
-| `network.execute(*, backend="anyons")` | Applies the recorded circuit without sampling or creating a report. | The initial fusion tree for the anyonic backend. |
-| `network.measure(shots=1024, *, backend="anyons")` | Executes the circuit, samples its final state, and filters the measured qubits. | A `MeasurementResult`. The anyonic backend returns its subclass `AnyonicReport`. |
+| Method | Behavior | Anyonic return value | Statevector return value |
+| --- | --- | --- | --- |
+| `network.execute(*, backend="anyons")` | Applies the recorded circuit without sampling. | Initial fusion tree as a nested tuple. | Final state vector as a one-dimensional NumPy array. |
+| `network.measure(shots=1024, *, backend="anyons")` | Runs the circuit, samples its final state, and retains the measured bits. | `AnyonicReport`, a subclass of `MeasurementResult`. | `MeasurementResult`. |
 
-The backend choice applies to one call. The default `"anyons"` backend is currently the only implemented engine. Selecting `"statevector"` raises `NotImplementedError`.
+Pass `"anyons"` or `"statevector"` as the `backend` keyword argument. Names are case-insensitive and surrounding whitespace is ignored. The choice applies to one call. A later call with no `backend` argument uses `"anyons"`.
 
-Use `measure()` when you want results; calling `execute()` immediately before it would execute the circuit twice. Each call starts a new simulation from the logical all-zero state and applies the recorded operations, including any initialization X gates. It does not continue from a previous sampled outcome.
+Each call starts a fresh simulation from the logical all-zero state and applies the recorded operations, including any initialization X gates. Calling `execute()` followed by `measure()` runs the circuit twice. To obtain counts and the final state in one run, call `measure()` and read both from its report.
 
 ```python
 from qitker import circuit, qubit, qRegister
@@ -1119,9 +1152,15 @@ data[1].flipIf(data[0])
 
 result = network.measure(shots=1024)
 print(result)
+
+ideal_result = network.measure(shots=1024, backend="statevector")
+print(ideal_result.getCounts())
+print(ideal_result.getFinalStateVector())
 ```
 
-This prints the report for an approximate anyonic Bell-state preparation. `shots` specifies how many outcomes to sample; pass a positive integer. The simulator executes the braids once per `measure()` call and samples the resulting probability distribution repeatedly. Individual shots do not re-run the braids or overwrite the statevector with a collapsed sample. There is no mid-circuit measurement or reset operation in this circuit-building API.
+The first call prints the report for an approximate anyonic Bell-state preparation. The second prepares the ideal Bell state and samples only `00` and `11`. The number of times each bitstring appears varies across runs.
+
+Pass a positive integer for `shots`. Each `measure()` call executes the circuit once. All shots sample the same final-state distribution and leave its amplitudes intact.
 
 <a id="52-counts"></a>
 
@@ -1133,15 +1172,38 @@ print(counts)
 print(result.getPercentage())
 ```
 
-`getCounts()` maps observed outcomes to integer **shot counts**. The original `getPercentageOpbject()` spelling returns the same dictionary. `getPercentage()` formats the counts and percentages in binary order, followed by backend labels such as `LEAKAGE`.
+`getCounts()` maps observed outcomes to integer **shot counts**. The original `getPercentageOpbject()` spelling returns the same dictionary. Use `getPercentage()`, `report()`, or `print(result)` for ranked display. Bitstrings appear in descending order by shot count. Ties are ordered by increasing binary value. Backend labels follow the bitstrings, with `LEAKAGE` always last when present. Sorting the display leaves the counts dictionary as returned by sampling and filtering.
 
 For an outcome $b$ and $N$ shots, the empirical probability is $\widehat p(b)=\text{counts}[b]/N$. Only observed outcomes appear in the dictionary; use `counts.get(bitstring, 0)` when an outcome may be absent. Counts sum to the requested number of shots, including any `LEAKAGE` count. Percentages use this same total, rather than only the non-leakage shots.
 
+In this example report of 1,000 anyonic shots, the tie between `01` and `10` uses binary order, and the 400 leaked shots appear on the last line.
+
+```text
+[Results]
+----------------------------------------------
+11: 250 shots  ;  25.00%
+00: 150 shots  ;  15.00%
+01: 100 shots  ;  10.00%
+10: 100 shots  ;  10.00%
+LEAKAGE: 400 shots  ;  40.00%
+```
+
 The simulator initially decodes full-system outcomes. Qitker then retains only positions whose `measured` flag is `True`, in circuit creation order, and merges counts with the same retained bitstring. For example, with only positions 0 and 2 measured, full outcomes `000` and `010` both contribute to reported `00`. The special `LEAKAGE` label remains unchanged.
 
-`measured=False` suppresses output bits; it does not remove helper qubits from the simulated state, the fidelity comparison, or the leakage calculation. It also does not reduce the physical state-space dimension.
+`measured=False` suppresses output bits. Both backends still simulate the complete system, and the anyonic report includes helpers in its fidelity and leakage calculations. In this example the helper is in a superposition. The full outcomes `001` and `101` both contribute to the same measured bitstring `01`.
 
-More shots reduce sampling fluctuations, typically at a rate proportional to $1/\sqrt{N}$. They do not improve the braid approximation, remove leakage, or guarantee the algorithm's desired answer. Qitker does not expose a `seed` parameter on `measure()`.
+```python
+helper_network = circuit()
+helper = qubit(helper_network, measured=False)
+qRegister(helper_network, initialize="01")
+helper.H()
+
+filtered_result = helper_network.measure(shots=128, backend="statevector")
+print(filtered_result.getCounts())                   # {'01': 128}
+print(filtered_result.getFinalStateVector().shape)   # (8,)
+```
+
+More shots reduce sampling fluctuations, typically at a rate proportional to $1/\sqrt{N}$. They estimate the same final-state distribution, including leakage in the anyonic backend. A custom random generator is available through the lower-level `StateVector.run_measurements()` method.
 
 <a id="53-selection"></a>
 
@@ -1156,12 +1218,12 @@ More shots reduce sampling fluctuations, typically at a rate proportional to $1/
 | `register.getValue()` | Interprets that register bitstring as a binary integer. | `int`. |
 | `network.getSelectedValue(q)` | Circuit-level accessor used by `q.getValue()`. Supply a measured qubit belonging to this circuit. | Integer `0` or `1`. |
 
-Ranking starts at 1 and includes only observed, nonempty binary strings. Higher shot counts come first, with ties going to the smaller binary integer. Backend labels such as `LEAKAGE` are excluded. Selection does not validate whether an outcome solves the algorithm's problem.
+Both backends use the ranking in section 5.2. Rank 1 is the first observed bitstring in the report. Backend labels such as `LEAKAGE` are outside the ranking. Selection makes the observed bits available through the qubit and register accessors.
 
-Continuing the Bell example:
+Using `ideal_result` from the Bell example in section 5.1:
 
 ```python
-best = result.selectResult(rank=1)
+best = ideal_result.selectResult(rank=1)
 print(best)
 print(data[0].getValue())
 print(data[1].getValue())
@@ -1183,14 +1245,16 @@ Obtain the report from `measure()`. The shared `MeasurementResult` provides the 
 | --- | --- | --- |
 | `getCounts()` | `dict[str, int]` | Observed shot counts, including any backend labels. |
 | `getPercentageOpbject()` | `dict[str, int]` | Compatibility alias for `getCounts()`. |
-| `getPercentage()` | `str` | Formatted counts and percentages. |
+| `getPercentage()` | `str` | Formatted counts and percentages in the order described in section 5.2. |
 | `getShotsNumber()` | `int` for ordinary integer input | Requested number of samples. |
 | `getTotalGates()` | `int` | Recorded logical operations including initialization and expanded constructions, excluding barriers. |
 | `getExecutionTime()` | `float` | Elapsed seconds for execution and sampling, before output filtering and report construction. |
-| `getFinalStateVector()` | Complex NumPy array | Full state in the backend's basis. The anyonic backend uses the physical fusion basis, which can have more than $2^n$ entries. |
+| `getFinalStateVector()` | Complex NumPy array | Full final state, including unmeasured qubits, in the backend's basis. |
 | `report(debug=False)` | `str` | Full report text. Debug mode includes the state vector and any backend details. |
 
-`AnyonicReport` adds the following methods. The original import `from qitker.compiler.reporter.reporterObject import reporterObject` still refers to this class.
+**State-vector basis.** The statevector backend returns $2^n$ computational-basis amplitudes, with qubit 0 on the left as in [section 1.6](#16-bit-order). For a vector `vector` in this basis, `numpy.abs(vector)**2` gives the probabilities of all full-width bitstrings before measurement filtering. The anyonic backend returns amplitudes in the physical fusion basis, which includes leakage states and can have a different dimension. An index in the physical array therefore refers to a fusion state.
+
+**Anyonic report.** `AnyonicReport` adds the following methods. The original import `from qitker.compiler.reporter.reporterObject import reporterObject` still refers to this class.
 
 | Method | Return type | Meaning |
 | --- | --- | --- |
@@ -1203,19 +1267,21 @@ Obtain the report from `measure()`. The shared `MeasurementResult` provides the 
 | `getStructure()` | Nested tuple | Compatibility alias for `getInitialStructure()`. |
 | `getFinalStructure()` | Nested tuple | Fusion tree after all gates. See the [structure example](#76-structure). |
 
+Using the anyonic `result` from section 5.1:
+
 ```python
 print(result.report(debug=False))  # Same report content as print(result).
 print(result.getFidelity())        # Already includes the percent sign.
 print(f"Leakage: {result.getLeakageProbability():.2%}")
 ```
 
-`debug` belongs to `report()`, not to `measure()`. The counts dictionary and final statevector are returned without defensive copying; use `.copy()` before making local modifications. Editing them is not a supported way to change or re-run the circuit. Debug output and statevectors can become large as the physical space grows.
+Pass `debug=True` to `report()` to include the full state vector and, for the anyonic report, the fusion trees and braid history. Use `.copy()` to modify a local copy of the counts dictionary or final state vector. The accessors return the report's original objects.
 
 <a id="55-fidelity"></a>
 
 ### 5.5 Output-state fidelity
 
-Qitker tracks the ideal logical state produced by the same recorded gate sequence, starting from all zeros. It embeds that ideal state in the physical fusion basis with zero amplitudes on leakage states, then compares it with the actual braided state.
+The anyonic backend tracks the ideal logical state produced by the same recorded gate sequence, starting from all zeros. It embeds that ideal state in the physical fusion basis with zero amplitudes on leakage states, then compares it with the actual braided state. This calculation is part of the anyonic simulation.
 
 For normalized states, the reported quantity is the **pure-state fidelity**:
 
@@ -1237,7 +1303,7 @@ Fidelity is calculated from the simulated statevectors, independently of the num
 
 ### 5.6 Leakage probability
 
-The anyonic Hilbert space contains the logical computational subspace and additional valid fusion states that do not encode ordinary qubit bitstrings. Leakage is probability outside that computational subspace. It is not an incorrect logical answer such as `01` when the desired answer was `11`.
+The anyonic Hilbert space contains the logical computational subspace and additional valid fusion states that do not encode ordinary qubit bitstrings. Leakage is probability outside that computational subspace. The statevector backend operates entirely in the computational basis, so its reports contain only bitstrings.
 
 With $P_{\mathrm{comp}}$ the projector onto the computational subspace and a normalized physical state:
 
@@ -1246,7 +1312,7 @@ L=1-\langle\psi_{\mathrm{physical}}|P_{\mathrm{comp}}|\psi_{\mathrm{physical}}\r
 =\sum_{j\in\mathrm{leakage}}|\psi_j|^2.
 $$
 
-`getLeakageProbability()` returns this state-derived probability. In contrast, `counts.get("LEAKAGE", 0) / shots` is its empirical estimate from a finite sample. A run may observe no leaked shots even when $L>0$.
+`getLeakageProbability()` returns this state-derived probability. Its empirical estimate from a finite sample is `counts.get("LEAKAGE", 0) / shots`. A run may observe no leaked shots even when $L>0$.
 
 ```python
 counts = result.getCounts()
@@ -1264,15 +1330,26 @@ $$
 
 Do not subtract leakage from fidelity a second time. Zero leakage does not imply perfect fidelity: the state can remain entirely computational while having incorrect amplitudes or phases. Conversely, if the surviving computational component matches the ideal state exactly, fidelity reaches $1-L$.
 
-The backend computes these metrics on the complete system before measurement filtering. Marking a helper `measured=False` does not hide its contribution to leakage or fidelity, and the `LEAKAGE` outcome is not removed when choosing which logical bits to report.
+The anyonic backend computes these metrics on the complete system, including helpers marked `measured=False`. Measurement filtering preserves the `LEAKAGE` count.
 
 <a id="57-limits"></a>
 
 ### 5.7 State-space growth and practical limits
 
-For $n$ logical qubits, there are $2^n$ computational-basis bitstrings. Each added qubit doubles this logical dimension. For a search algorithm these bitstrings may represent candidate answers; more generally, this is the circuit's **state space**, not a braid search performed during execution.
+For $n$ logical qubits, there are $2^n$ computational-basis bitstrings. Each added qubit doubles this logical dimension. Count all qubits in $n$, including helpers with `measured=False`.
 
-Qitker's current physical encoding uses four Fibonacci anyons per qubit and fixes their total charge to vacuum. It retains both computational and leakage states. The resulting physical dimension is $F_{4n-1}$, where $F_0=0$, $F_1=1$, and $F_{k+1}=F_k+F_{k-1}$ are Fibonacci numbers:
+**Statevector backend.** Each of the $2^n$ amplitudes is a 16-byte `complex128` value. The amplitude array requires $16\cdot2^n$ bytes.
+
+| Total qubits | Amplitudes | Amplitude array size |
+| --- | --- | --- |
+| 10 | 1,024 | 16 KiB |
+| 20 | 1,048,576 | 16 MiB |
+| 24 | 16,777,216 | 256 MiB |
+| 26 | 67,108,864 | 1 GiB |
+
+The default limit for the amplitude array is 1 GiB, which allows up to 26 qubits under that limit. Gate application and sampling need additional memory, so the practical limit can be lower. The lower-level `StateVector` constructor accepts `max_bytes` for its amplitude array. Circuit-level execution and measurement use the default.
+
+**Anyonic backend.** Qitker's current physical encoding uses four Fibonacci anyons per qubit and fixes their total charge to vacuum. It retains both computational and leakage states. The resulting physical dimension is $F_{4n-1}$, where $F_0=0$, $F_1=1$, and $F_{k+1}=F_k+F_{k-1}$ are Fibonacci numbers.
 
 | Total qubits, including helpers | Logical dimension $2^n$ | Physical dimension $F_{4n-1}$ |
 | --- | --- | --- |
@@ -1285,13 +1362,9 @@ Qitker's current physical encoding uses four Fibonacci anyons per qubit and fixe
 
 As $n$ increases, each extra qubit multiplies the physical dimension by approximately $\varphi^4\approx6.85$, where $\varphi=(1+\sqrt5)/2$. The simulator also stores fusion labels, mappings, intermediate bases, and other metadata, so the amplitude-vector size alone does not describe total memory use. These dimensions are structural counts, not runtime or memory benchmarks.
 
-Three limits should be distinguished:
+The anyonic backend rejects circuits with more than **10 total qubits**. Resources can become limiting below that guard, depending on the circuit and the cost of the braid sequences and their routing. The separate limit of two active controls applies to each supported fixed controlled gate. See [section 4.9](#49-translation) for gate support.
 
-- **Total circuit size:** the current anyonic backend explicitly rejects more than **10 total qubits**, including unmeasured helpers. This is a code guard, not a promise that every circuit of up to 10 qubits is practical; resources may become limiting much earlier. Circuit construction and Qiskit export do not invoke this backend guard.
-- **Gate support:** fixed controlled gates support at most two active controls per generated gate. Parameterized rotations are unsupported by anyonic execution. See [section 4.9](#49-translation) for the gate-family table.
-- **Simulation cost:** adding helpers enlarges the physical space even when it reduces logical gate counts. Longer braid sequences and routing add work; increasing `shots` adds sampling work without reducing state-space cost. Exported logical simulation avoids Qitker's full fusion-space representation but still has its own resource limits.
-
-For local experiments, start with small circuits and increase their size gradually. The detailed fusion-space construction and backend performance belong in the backend documentation; the essential API distinction is that a circuit can be valid to build and export yet unsupported or impractical to execute through `measure()`.
+For both backends, increasing `shots` adds sampling work while the state-space dimension stays fixed.
 
 <a id="58-errors"></a>
 
@@ -1300,24 +1373,29 @@ For local experiments, start with small circuits and increase their size gradual
 | Situation | Current behavior |
 | --- | --- |
 | `execute()` or `measure()` on an empty circuit | `TypeError`. |
+| Non-string `backend` | `TypeError`. |
+| Unknown backend name | `ValueError`. |
 | No qubits marked for measurement | `measure()` raises `ValueError` when filtering the sampled output. Mark at least one qubit before running. |
 | Non-integer `shots`, or `shots < 1` | `TypeError` or `ValueError`, respectively; validation occurs during sampling, after execution. Pass an ordinary positive integer. |
 | More than 10 total qubits in anyonic execution | `ValueError` from the backend size guard. |
 | More than two controls on a generated gate | `NotImplementedError` during anyonic execution. |
-| Unsupported RX/RY/RZ operation in anyonic execution | Rejected by the backend; export to Qiskit instead. |
+| RX/RY/RZ operation in anyonic execution, with or without controls | `NotImplementedError`. Use `backend="statevector"` for local rotation support. |
+| Non-real or non-finite rotation angle in statevector execution | `TypeError` for an angle that is not a real scalar, or `ValueError` for a real angle outside the finite floating-point range. |
+| Statevector amplitude array exceeds the allocation limit | `MemoryError`. |
 | Reading a value before measurement or before result selection | `RuntimeError`. |
 | Reading an unmeasured qubit after selecting a result | `ValueError`. |
 | Non-integer or boolean `rank` | `TypeError`. |
 | `rank < 1` or beyond the observed non-leakage outcomes | `ValueError`. |
+| Looking up or selecting an outcome when every shot leaked | `ValueError`. |
 | Selecting through a report that is no longer the circuit's current report | `RuntimeError`. |
 
-Adding a qubit or any operation, including a barrier, clears the current measurement and selection. Starting another `measure()` call also clears them. Old reports can still be inspected, but selecting an outcome for the circuit requires its current report. Calling `getOutcome()` alone does not establish a selection.
+Adding a qubit or any operation, including a barrier, clears the current measurement and selection. Starting another `measure()` call also clears them, even if the new call fails or chooses a different backend. Older reports still provide counts, rankings, and state vectors. Only the current report can select an outcome for the circuit.
 
-`execute()` alone creates no new report and does not refresh or clear the stored selection from an earlier measurement. Use `measure()` followed by `selectResult()` when a new set of readable results is needed. The high-level API does not resume evolution from a selected classical outcome.
+`execute()` preserves the current report and selected outcome, including when it runs a different backend. Use `measure()` followed by `selectResult()` to make the results of a new run available through the qubit and register accessors.
 
 ## 6. Qiskit export and execution paths
 
-Export converts the recorded logical operations into a Qiskit circuit. It does not execute the anyonic backend, search for braids, simulate a device, or sample measurement outcomes. You can then use Qiskit tools to inspect, transform, or simulate the exported circuit.
+Export converts the recorded logical operations into a new Qiskit circuit. Qiskit tools can then inspect, transform, or simulate that circuit. Use `execute()` or `measure()` to run the recorded operations through one of Qitker's local backends.
 
 <a id="61-export"></a>
 
@@ -1325,7 +1403,7 @@ Export converts the recorded logical operations into a Qiskit circuit. It does n
 
 **Signature:** `network.exportCircuit(name)` → a new `qiskit.QuantumCircuit`.
 
-The only supported target name is the exact string `"qiskit"`:
+Pass the exact string `"qiskit"` as the export target.
 
 ```python
 from qitker import circuit, qubit
@@ -1340,7 +1418,7 @@ The returned circuit contains all Qitker qubits, including unmeasured helpers, a
 
 Each export builds a new circuit from the current operation list. Later changes to `network` do not update an existing `qc`, and edits to `qc` do not change `network`. Complete construction before exporting and obtaining the measurement mapping, or export again after a change.
 
-Qiskit is an optional dependency imported when export is requested. For installation, follow the [project instructions](../../README.md#installation). A source installation with the `[qiskit]` extra enables export; the [example requirements](../../requirements.txt) also provide Aer and visualization dependencies. Aer is needed for the sampling example below, but not for export itself.
+Qiskit is an optional dependency imported when export is requested. Both local backends run independently of Qiskit and Aer. A source installation with the `[qiskit]` extra enables export and the state-vector comparison in section 6.5. The sampling example in section 6.4 uses Aer. See the [installation instructions](README.md#installation) and the [example requirements](requirements.txt).
 
 <a id="62-mapping"></a>
 
@@ -1435,7 +1513,7 @@ $$
 \frac{\sqrt3}{2}|01\rangle+\frac12|11\rangle.
 $$
 
-Thus the expected probabilities are 75% for `01` and 25% for `11`; sampled counts fluctuate. No noise model is supplied here. Aer simulates the logical rotation and X gate, not their anyonic realization. In particular, this example can execute through export even though its RY gate is unsupported by Qitker's anyonic backend.
+The expected probabilities are 75% for `01` and 25% for `11`. Aer samples the ideal distribution in this example. To sample the same logical circuit in Qitker, use `network.measure(shots=2048, backend="statevector")`. The two calls draw independent samples, so their counts can differ.
 
 <a id="65-decoding"></a>
 
@@ -1462,7 +1540,7 @@ print(first_value, register_bits, register_value)
 
 The register decoding assumes every qubit in that register was measured. An external counts dictionary has no `selectResult()` method. The mapping above leaves Qitker's internal selection unchanged. Calls to `data.getValue()` either read a previously selected Qitker result or fail if no result is selected.
 
-Reversing an entire string is appropriate for the single classical register and mapping produced here. If you add classical registers, change measurement destinations, or receive keys containing register separators, decode according to that revised layout. Also distinguish counts ordering from statevector ordering: a statevector describes all quantum wires, including helpers, rather than only the selected classical bits.
+Reversing an entire string is appropriate for the single classical register and mapping produced here. If you add classical registers, change measurement destinations, or receive keys containing register separators, decode according to that revised layout.
 
 The exported object supports Qiskit's inspection tools:
 
@@ -1473,21 +1551,38 @@ print(qc.count_ops())
 
 For optional graphical output, `qc.draw(output="mpl")` and `plot_histogram(counts)` use the visualization dependencies listed in the project README. They belong to Qiskit; Qitker's own `network.draw()` prints its recorded text diagram. Inspection and plotting do not create a Qitker measurement report.
 
+**Compare state vectors.** A state vector includes all quantum wires, including helpers. Qitker puts qubit 0 on the left of a basis state and Qiskit puts it on the right. Use `reverse_qargs()` on the Qiskit state vector to align the subsystem order. Build the Qiskit reference from an export before adding measurement instructions.
+
+```python
+import numpy as np
+from qiskit.quantum_info import Statevector
+from qitker import circuit, qRegister
+
+basis_example = circuit()
+qRegister(basis_example, initialize="100")
+qitker_vector = basis_example.execute(backend="statevector")
+qc_reference = basis_example.exportCircuit("qiskit")
+qiskit_vector = Statevector.from_instruction(qc_reference).reverse_qargs()
+np.testing.assert_allclose(qitker_vector, qiskit_vector.data, rtol=0, atol=1e-12)
+```
+
+Both arrays represent $|100\rangle$ at index 4 after alignment. For a general circuit, states may also differ by one global phase, which leaves all measurement probabilities unchanged.
+
 <a id="66-execution-paths"></a>
 
 ### 6.6 Choose an execution path
 
-| Capability | `network.measure(...)` | Export and run in Qiskit Aer |
-| --- | --- | --- |
-| Simulated model | Physical Fibonacci-anyon fusion states and stored braids. | Exported logical gates; any externally configured simulation model belongs to Qiskit/Aer. |
-| Fixed controlled gates | Up to two active controls per generated gate. | Multi-controlled gates supported by the exporter and simulator. |
-| Rotation angles | Unsupported in current anyonic execution. | Passed to the corresponding logical rotations. |
-| Circuit-size constraint | Backend rejects more than 10 total qubits; practical limits can be lower. | Does not invoke Qitker's 10-qubit guard; simulator memory and runtime still limit circuit size. |
-| Measurement setup | Uses `measured` flags automatically. | Add `qc.measure(*network.getMeasuredLists())` explicitly. |
-| Result object | Qitker report, selection API, and value accessors. | Qiskit result and counts, decoded externally. |
-| Qitker fidelity, leakage, and braid history | Included in the report. | Not computed by this path. |
+| Capability | Qitker `"anyons"` | Qitker `"statevector"` | Qiskit export and external execution |
+| --- | --- | --- | --- |
+| Simulated model | Fibonacci-anyon fusion states and stored braids. | Ideal logical gate matrices. | Exported logical gates run by a Qiskit simulator with its own configuration. |
+| Fixed controlled gates | Up to two active controls per generated gate. | Any valid number of distinct controls. | Multi-controlled gates supported by the exporter. |
+| RX, RY, RZ | Unsupported. | Supported with or without controls. | Exported with the supplied angles and controls. |
+| Circuit-size constraint | 10 total qubits at most. Practical limits can be lower. | 1 GiB default amplitude-array limit. Gate application and sampling require additional memory. | Limits depend on the external simulator and its resources. |
+| Measurement setup | `measure()` uses the `measured` flags. | `measure(backend="statevector")` uses the same flags. | Add `qc.measure(*network.getMeasuredLists())` before sampling in Aer. |
+| Measurement result | `AnyonicReport` with Qitker selection and value accessors. | `MeasurementResult` with the same selection and value accessors. | External counts decoded using the classical mapping. |
+| Qitker fidelity, leakage, and braid history | Included in the report. | Unavailable. | Unavailable. |
 
-Successful export establishes that the logical circuit was translated; it does not establish that the same circuit can run on the anyonic backend. Likewise, successful logical simulation does not measure braid accuracy. See [section 5](#5-execution-measurement-and-results) for the definitions of Qitker's fidelity, leakage, and physical-space cost.
+Use `"anyons"` for physical braiding and its report, `"statevector"` for local ideal simulation, or export for Qiskit tools and simulators. When using both export and local execution, check the local backend's gate support in [section 4.9](#49-translation). See [section 5](#5-execution-measurement-and-results) for Qitker reports and resource limits.
 
 <a id="67-export-errors"></a>
 
@@ -1500,11 +1595,11 @@ Successful export establishes that the logical circuit was translated; it does n
 | Qiskit is not installed | Import failure when export is requested; install the optional dependency. |
 | Aer is not installed | Export can still work, but importing `qiskit_aer` for simulation fails. |
 | Export followed immediately by `get_counts()` without adding measurements | No selected classical outcomes have been recorded; add measurements before sampling. |
-| Calling `network.measure()` after export to obtain Aer results | Runs the anyonic backend instead. Run the exported Qiskit circuit through the external simulator. |
+| Calling `network.measure()` after export to obtain Aer results | `measure()` runs a Qitker backend and defaults to `"anyons"`. Read Aer results from the simulator job as in section 6.4. |
 | Adding Qitker gates after export | Re-export to include those gates. Obtain the mapping again if the qubit layout changed. |
 | Using Qitker `getValue()` to read an Aer outcome | Decode the external bitstring as shown above. |
 
-For larger worked examples of this path, see [constrained Grover search](D3_advanced_grover.md) and [Sudoku with QAOA](D4_sudoku3x3.md).
+For larger worked examples of this path, see [constrained Grover search](Documentation/English/D3_advanced_grover.md) and [Sudoku with QAOA](Documentation/English/D4_sudoku3x3.md).
 
 ## 7. API index and technical appendix
 
@@ -1512,7 +1607,7 @@ For larger worked examples of this path, see [constrained Grover search](D3_adva
 
 ### 7.1 Scope and constructors
 
-This index covers the named methods exposed by `circuit`, `qubit`, `qRegister`, and the measurement report, including aliases and construction hooks. It also explains the operation records returned by circuit inspection. Physical-engine classes, research scripts, and general Qiskit APIs are outside this frontend reference.
+This index covers the named methods exposed by `circuit`, `qubit`, `qRegister`, `MeasurementResult`, and `AnyonicReport`, including aliases and construction hooks. It also explains the operation records returned by circuit inspection. Physical-engine classes, research scripts, and general Qiskit APIs are outside this frontend reference.
 
 Import the three core classes with `from qitker import circuit, qubit, qRegister`. Signatures below omit Python's implicit `self` argument. Names are case-sensitive. Grouped aliases retain their exact spelling; each listed alias is a separate callable name.
 
@@ -1535,8 +1630,8 @@ Obtain a measurement report through `measure()` rather than constructing one man
 | `barrier()` | `None`; adds a full-circuit barrier. | [Barrier](#34-barrier) |
 | `details()` | `None`; prints circuit metadata and diagram. | [Text information](#35-drawing-and-text-information) |
 | `draw()` | `None`; prints the text circuit diagram. | [Drawing](#35-drawing-and-text-information) |
-| `execute(*, backend="anyons")` | Initial fusion tree for the anyonic backend, without sampling. | [Execution](#51-execution) |
-| `exportCircuit(name)` | A new Qiskit `QuantumCircuit` for `name="qiskit"`. | [Export](#61-export) |
+| `execute(*, backend="anyons")` | Runs without sampling. Returns the initial fusion tree for `"anyons"` or the final NumPy state vector for `"statevector"`. | [Execution](#51-execution) |
+| `exportCircuit(name)` | A new Qiskit `QuantumCircuit` for the exact target name `"qiskit"`. | [Export](#61-export) |
 | `filtered(measureOutput)` | A new counts dictionary retaining selected bits and leakage. Internal measurement helper. | [Technical appendix](#77-internals) |
 | `getIndex(qubit)` | The qubit's circuit-wide index. | [Circuit inspection](#36-inspecting-circuit-structure) |
 | `getMeasuredLists()` | Tuple of quantum-index and classical-index lists. | [Measurement mapping](#63-measurements) |
@@ -1545,7 +1640,7 @@ Obtain a measurement report through `measure()` rather than constructing one man
 | `getQubitsNumber()` | Total qubit count, including helpers. | [Circuit inspection](#36-inspecting-circuit-structure) |
 | `getQubitsNumberToMeasure()` | Count of qubits marked for measurement. | [Circuit inspection](#36-inspecting-circuit-structure) |
 | `getSelectedValue(currentQubit)` | Integer bit from the selected measurement outcome. | [Selection and values](#53-selection) |
-| `measure(shots=1024, *, backend="anyons")` | A fresh measurement result from the selected backend. | [Measurement](#51-execution) |
+| `measure(shots=1024, *, backend="anyons")` | Runs and samples the circuit. Returns an `AnyonicReport` for `"anyons"` or a `MeasurementResult` for `"statevector"`. | [Measurement](#51-execution) |
 
 <a id="73-shared-index"></a>
 
@@ -1620,7 +1715,7 @@ Python syntax reaches additional special methods:
 | `left == right` | `qubit.__eq__(other)` or `qRegister.__eq__(other)` creates an equality condition for supported operand types. | [Equality](#45-equality) |
 | `str(obj)`, `print(obj)` | The core objects' `__str__()` methods provide text metadata. Register string conversion also prints its qubits' metadata. | [Text information](#35-drawing-and-text-information) |
 | `repr(obj)` | The core objects' `__repr__()` methods use their string implementations. | [Text information](#35-drawing-and-text-information) |
-| `str(result)`, `print(result)` | The report's `__str__` returns `report()` text. Use `result.report(debug=True)` for debug output. | [Report API](#54-report) |
+| `str(result)`, `print(result)` | Both report types use `report()` text with ranked outcomes. Use `result.report(debug=True)` for debug output. | [Report API](#54-report) |
 | `hash(q)`, `hash(register)` | `__hash__` is inherited explicitly from `object`; it identifies Python objects, not quantum values. | [Object identity](#77-internals) |
 
 There is no `len(register)` implementation; use `len(register[:])`. Use `is` to test whether two references are the same Python object. Quantum equality conditions belong inside controlled methods, not in ordinary Python control flow.
@@ -1629,28 +1724,33 @@ There is no `len(register)` implementation; use `len(register[:])`. Use `is` to 
 
 ### 7.6 Measurement report index
 
-The default `AnyonicReport` includes both the shared [measurement result methods](#54-report) and the physical details listed here.
+**Both backends.** `MeasurementResult` provides these methods. `AnyonicReport` inherits them.
+
+| Signature | Return value / purpose | Reference |
+| --- | --- | --- |
+| `getCounts()` | Dictionary of observed shot counts. | [Counts](#52-counts) |
+| `getExecutionTime()` | Elapsed execution and sampling time in seconds. | [Report API](#54-report) |
+| `getFinalStateVector()` | Complex NumPy array for all qubits, in the computational basis for `"statevector"` or the physical fusion basis for `"anyons"`. | [Report API](#54-report) |
+| `getOutcome(rank=1)` | Looks up a ranked bitstring without selecting it. | [Selection](#53-selection) |
+| `getPercentage()` | Formatted shot counts and percentages in rank order, with `LEAKAGE` last when present. | [Counts](#52-counts) |
+| `getPercentageOpbject()` | Compatibility alias for `getCounts()`. | [Counts](#52-counts) |
+| `getShotsNumber()` | Requested shot count. | [Report API](#54-report) |
+| `getTotalGates()` | Recorded logical gate count, excluding barriers. | [Report API](#54-report) |
+| `report(debug=False)` | Full report text. | [Report API](#54-report) |
+| `selectResult(rank=1)` | Selects and returns a ranked bitstring from the current report. | [Selection](#53-selection) |
+
+**Anyonic backend.** `AnyonicReport` adds the physical details below.
 
 | Signature | Return value / purpose | Reference |
 | --- | --- | --- |
 | `getAnyonMove()` | String containing formatted physical operation history. | [Report API](#54-report) |
-| `getCounts()` | Dictionary of observed shot counts. | [Counts](#52-counts) |
-| `getExecutionTime()` | Elapsed execution and sampling time in seconds. | [Report API](#54-report) |
 | `getFidelity()` | Output-state fidelity as formatted percentage text. | [Fidelity](#55-fidelity) |
-| `getFinalStateVector()` | Complex NumPy array in the full physical fusion basis. | [Report API](#54-report) |
 | `getFinalStructure()` | Fusion tree after all recorded gates. | [Structure details below](#76-structure) |
 | `getInitialStructure()` | Fusion tree before the first gate. | [Structure details below](#76-structure) |
 | `getLeakageProbability()` | State-derived leakage probability as a float. | [Leakage](#56-leakage) |
-| `getNumberOfAnyons()` | Total number of anyons: four per allocated qubit. | [Report API](#54-report) |
-| `getOutcome(rank=1)` | Ranked non-leakage bitstring, without selecting it. | [Selection](#53-selection) |
-| `getPercentage()` | Formatted shot counts and percentages. | [Counts](#52-counts) |
-| `getPercentageOpbject()` | Compatibility alias for `getCounts()`. | [Counts](#52-counts) |
-| `getShotsNumber()` | Requested shot count. | [Report API](#54-report) |
+| `getNumberOfAnyons()` | Total number of anyons, four per allocated qubit. | [Report API](#54-report) |
 | `getStructure()` | Compatibility alias for `getInitialStructure()`. | [Structure details below](#76-structure) |
 | `getTotalBraids()` | Executed braid-generator count, including routing. | [Report API](#54-report) |
-| `getTotalGates()` | Recorded logical gate count, excluding barriers. | [Report API](#54-report) |
-| `report(debug=False)` | Full report text. | [Report API](#54-report) |
-| `selectResult(rank=1)` | Selects and returns a ranked non-leakage bitstring. | [Selection](#53-selection) |
 
 <a id="76-structure"></a>
 
@@ -1709,10 +1809,16 @@ Internal dispatch such as `_controlledGate`, `_controlledRotateGate`, and `_sele
 | A Python `if` or list comparison gives an unexpected result | Quantum `==` conditions are inputs to controlled methods, not measurement queries. | [Equality](#45-equality) |
 | `getValue()` fails or returns an older result | Measure through Qitker and select a current outcome; decode Aer results separately. | [Result lifetime](#58-errors), [external decoding](#65-decoding) |
 | Counts appear reversed after export | Use the unchanged Qitker measurement mapping and reverse plain Qiskit keys once. | [Bit-order conversion](#65-decoding) |
-| Export works but `measure()` fails | Check generated controls, rotation gates, and the anyonic size guard. | [Gate support](#49-translation), [size limits](#57-limits) |
+| A local call uses the anyonic backend unexpectedly | Pass `backend="statevector"` on each ideal run. Calls without `backend` use `"anyons"`. | [Execution](#51-execution) |
+| Backend choice raises `TypeError` or `ValueError` | Pass a string naming `"anyons"` or `"statevector"`. | [Execution](#51-execution), [errors](#58-errors) |
+| Export works but anyonic execution rejects a gate | Check the generated controls and gate family. Use `backend="statevector"` for ideal execution of rotations and gates with more than two controls. | [Gate support](#49-translation), [execution paths](#66-execution-paths) |
+| Anyonic execution rejects the circuit size or statevector execution raises `MemoryError` | Count all qubits, including helpers. Check the limit for the selected backend. | [Size limits](#57-limits) |
+| `getFidelity()`, `getLeakageProbability()`, or a fusion-tree method is unavailable | These methods belong to `AnyonicReport`. Check which backend produced the report. | [Report index](#76-report-index) |
+| Measurement bitstrings are shorter than the full state suggests | Check the `measured` flags. Counts use the marked qubits, while the state vector includes every qubit. | [Counts](#52-counts), [report API](#54-report) |
+| Qiskit and Qitker amplitudes appear in a different order | Apply `reverse_qargs()` to the Qiskit state vector before comparing in Qitker's basis order. | [State-vector comparison](#65-decoding) |
 | More shots do not improve fidelity | Shots affect sampling uncertainty, not the physical output state. | [Fidelity](#55-fidelity), [leakage](#56-leakage) |
-| Adding a helper makes a simulation more expensive | Helpers enlarge the full fusion space, including when unmeasured. | [State-space growth](#57-limits) |
+| Adding a helper makes a simulation more expensive | Both backends include helpers in the simulated state. An added qubit doubles the ideal vector length and increases the physical fusion-space dimension. | [State-space growth](#57-limits) |
 | A drawing prints `None` or omits angles | `draw()` prints and returns `None`; inspect rotation records for angles. | [Text information](#35-drawing-and-text-information) |
 | A failed gate call leaves a partially changed circuit | Construction is not transactional; fix the input and rebuild when needed. | [Validation](#410-validation) |
 
-Error details are grouped by stage: [initialization](#14-qregister), [controlled operations](#410-validation), [measurement and selection](#58-errors), and [export](#67-export-errors). The [execution-path comparison](#66-execution-paths) summarizes which capabilities belong to the anyonic backend and which require external logical simulation.
+See the relevant section for errors during [initialization](#14-qregister), [controlled operations](#410-validation), [measurement and selection](#58-errors), or [export](#67-export-errors). The [execution-path comparison](#66-execution-paths) summarizes the two local backends and the Qiskit workflow.

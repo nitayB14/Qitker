@@ -13,7 +13,10 @@ from qitker.backends.statevector.stateVector import StateVector
 
 
 class ProbabilityTests(unittest.TestCase):
+    """Check probabilities in computational basis order."""
+
     def test_basis_order_and_hadamard(self):
+        """Verify the two occupied basis indices after X and H on different qubits."""
         state = StateVector(3)
         np.testing.assert_array_equal(state.probabilities(), [1, 0, 0, 0, 0, 0, 0, 0])
         state.apply_gate(gates.X, 2)
@@ -23,6 +26,7 @@ class ProbabilityTests(unittest.TestCase):
         )
 
     def test_complex_amplitudes_and_independent_result(self):
+        """Square complex magnitudes and keep the returned probabilities independent."""
         state = StateVector(2)
         vector = state.get_state_vector()
         vector[:] = np.array([1j, -2, 1 + 2j, 0]) / np.sqrt(10)
@@ -37,6 +41,7 @@ class ProbabilityTests(unittest.TestCase):
         self.assertAlmostEqual(state.probabilities().sum(), 1)
 
     def test_bell_and_ghz_probabilities(self):
+        """Check that a phase rotation preserves the two equal outcome probabilities."""
         for n in (2, 3, 6):
             with self.subTest(qubits=n):
                 state = StateVector(n)
@@ -49,6 +54,7 @@ class ProbabilityTests(unittest.TestCase):
                 np.testing.assert_allclose(state.probabilities(), expected, rtol=0, atol=1e-14)
 
     def test_roundoff_correction_leaves_amplitudes_intact(self):
+        """Correct small normalization errors only in the returned probabilities."""
         state = StateVector(1)
         vector = state.get_state_vector()
         for drift in (-1e-12, 1e-12):
@@ -58,6 +64,7 @@ class ProbabilityTests(unittest.TestCase):
                 self.assertEqual(vector[0], 1 + drift)
 
     def test_invalid_states_are_rejected(self):
+        """Reject invalid states during both probability calculation and sampling."""
         state = StateVector(1)
         for amplitude in (0, 0.99, 1.01, np.nan, np.inf, complex(0, np.inf), 1e300):
             with self.subTest(amplitude=amplitude):

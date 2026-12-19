@@ -13,7 +13,10 @@ from qitker.backends.statevector.stateVector import StateVector
 
 
 class ControlledGateTests(unittest.TestCase):
+    """Check which amplitudes a single control selects."""
+
     def test_both_control_directions_on_complex_amplitudes(self):
+        """Update only the active pair for each choice of control qubit."""
         initial = np.array([1 + 2j, -3j, 4 - 1j, -2 + 3j])
         initial /= np.linalg.norm(initial)
         for control, target, active, inactive in (
@@ -37,6 +40,7 @@ class ControlledGateTests(unittest.TestCase):
                     self.assertAlmostEqual(np.linalg.norm(vector), 1)
 
     def test_empty_controls_match_unconditional_gate(self):
+        """Treat an empty list or tuple as an unconditional gate."""
         for controls in ([], ()):
             with self.subTest(controls=controls):
                 state = StateVector(1)
@@ -44,6 +48,7 @@ class ControlledGateTests(unittest.TestCase):
                 np.testing.assert_array_equal(state.get_state_vector(), [0, 1j])
 
     def test_invalid_controls_preserve_state(self):
+        """Reject invalid controls before updating the state."""
         state = StateVector(3)
         for target in range(3):
             state.apply_gate(gates.H, target)

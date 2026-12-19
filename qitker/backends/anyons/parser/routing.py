@@ -1,3 +1,4 @@
+"""Route logical qubits into the order expected by stored braid sequences."""
 
 
 

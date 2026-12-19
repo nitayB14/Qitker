@@ -15,7 +15,10 @@ from statevector_test_helpers import assert_matches_qiskit
 
 
 class QiskitControlledGateTests(unittest.TestCase):
+    """Compare controlled gates and entangled states with Qiskit."""
+
     def test_one_to_four_controls_in_superposition(self):
+        """Check controlled matrices with active and inactive branches present."""
         cases = (
             ("flipIf", XGate(), ()),
             ("flipPhaseIf", YGate(), ()),
@@ -47,6 +50,7 @@ class QiskitControlledGateTests(unittest.TestCase):
                     assert_matches_qiskit(circ.execute(backend="statevector"), reference)
 
     def test_zero_controls_wildcards_and_swap(self):
+        """Check the zero control, wildcard and swap against Qiskit."""
         circ = circuit()
         reg = qRegister(circ, size=4)
         reg.H()
@@ -64,6 +68,7 @@ class QiskitControlledGateTests(unittest.TestCase):
         assert_matches_qiskit(circ.execute(backend="statevector"), reference)
 
     def test_bell_and_ghz_with_interference(self):
+        """Compare Bell and GHZ amplitudes before and after phase interference."""
         for width in (2, 3, 6):
             with self.subTest(width=width):
                 circ = circuit()
