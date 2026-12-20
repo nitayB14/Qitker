@@ -11,6 +11,8 @@ For the complete circuit-building API, see the [API reference](API_Reference.md)
 - Anyonic execution includes stored braid sequences for CX, CY, CZ, CS, CT, CCX, CCY, CCZ, CCS, and CCT.
 - The source checkout includes the statevector backend and a shared measurement result API.
 
+`Braids_search/` is Qitker’s research workspace for finding, refining, composing, and evaluating Fibonacci braid sequences that approximate quantum gates. The [braid research guide](Braids_search/README.md) explains how to evaluate a saved sequence, interpret fidelity and leakage, and choose a search workflow.
+
 ## Choosing a backend
 
 Use `"anyons"` to simulate physical braiding and inspect fidelity, leakage, or fusion trees. Use `"statevector"` to simulate the ideal logical circuit, including parameterized rotations.
@@ -49,17 +51,17 @@ python -m pip install ".[qiskit]"
 
 ### Install from PyPI
 
-The published `1.0.0` release provides anyonic execution and the original reporting API. It uses `qRegister` for quantum registers. Use the source installation above for `qreg`, the `backend` argument, and `getCounts()`. The source checkout also exports `qRegister` as an alias for `qreg`.
+Qitker `1.0.1` includes the `anyons` and `statevector` backends, the `backend` argument, and `getCounts()`. Use `qreg` for quantum registers. `qRegister` remains available as an alias.
 
 ```powershell
-python -m pip install "qitker==1.0.0"
+python -m pip install "qitker==1.0.1"
 python -m pip check
 ```
 
 To install the published release with Qiskit export support, use its optional extra.
 
 ```powershell
-python -m pip install "qitker[qiskit]==1.0.0"
+python -m pip install "qitker[qiskit]==1.0.1"
 ```
 
 ### Install dependencies for examples and plots
@@ -75,7 +77,7 @@ python -m pip check
 
 ## Quick start: anyonic execution
 
-The quick starts use the source installation. By default, `measure()` runs the anyonic backend and returns an `AnyonicReport`.
+The quick starts work with Qitker `1.0.1` or a source installation. By default, `measure()` runs the anyonic backend and returns an `AnyonicReport`.
 
 ```python
 from qitker import circuit, qubit
