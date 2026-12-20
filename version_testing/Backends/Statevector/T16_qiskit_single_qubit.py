@@ -9,7 +9,7 @@ from qiskit import QuantumCircuit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from qitker import circuit, qRegister
+from qitker import circuit, qreg
 from statevector_test_helpers import assert_matches_qiskit
 
 
@@ -23,7 +23,7 @@ class QiskitSingleQubitTests(unittest.TestCase):
                 bits = format(index, f"0{width}b")
                 with self.subTest(bits=bits):
                     circ = circuit()
-                    qRegister(circ, initialize=bits)
+                    qreg(circ, initialize=bits)
                     reference = QuantumCircuit(width)
                     for position, bit in enumerate(bits):
                         if bit == "1":
@@ -43,7 +43,7 @@ class QiskitSingleQubitTests(unittest.TestCase):
             for name, args in cases:
                 with self.subTest(target=target, gate=name, args=args):
                     circ = circuit()
-                    reg = qRegister(circ, initialize="100")
+                    reg = qreg(circ, initialize="100")
                     reference = QuantumCircuit(3)
                     reference.x(0)
                     reg[target].RY(0.91)

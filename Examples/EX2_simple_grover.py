@@ -10,7 +10,7 @@
 """Demonstrate a two-qubit Grover search and result selection with Qitker."""
 
 
-from qitker import circuit, qubit, qRegister
+from qitker import circuit, qubit
 
 
 def oracle(search, marker):

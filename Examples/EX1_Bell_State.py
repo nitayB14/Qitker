@@ -9,7 +9,7 @@
 
 """Demonstrate Bell and GHZ state preparation and measurement with Qitker."""
 
-from qitker import circuit, qRegister, qubit
+from qitker import circuit, qreg, qubit
 
 def bellState():
     """Prepare a two-qubit Bell state, draw the circuit, and print Qitker's measurement report."""
@@ -41,7 +41,7 @@ def GHZ():
     n=3
 
     #create group of qubits
-    entangleGroup = qRegister(party, size=n)
+    entangleGroup = qreg(party, size=n)
 
     #hadamard gate for first item
     entangleGroup[0].mix()

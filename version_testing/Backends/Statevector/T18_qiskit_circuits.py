@@ -9,7 +9,7 @@ from qiskit import QuantumCircuit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from qitker import circuit, qRegister, qubit
+from qitker import circuit, qreg, qubit
 from statevector_test_helpers import assert_matches_qiskit
 
 
@@ -17,7 +17,7 @@ def build_random_circuit(width, seed):
     """Generate one reproducible circuit independently of the other cases."""
     rng = np.random.default_rng(seed)
     circ = circuit()
-    reg = qRegister(circ, size=width, initialize=int(rng.integers(1 << width)))
+    reg = qreg(circ, size=width, initialize=int(rng.integers(1 << width)))
     reg.H()
     for step in range(10):
         target, *others = rng.permutation(width).tolist()
@@ -59,8 +59,8 @@ class QiskitCircuitTests(unittest.TestCase):
     def test_grover_with_register_equality_and_uncomputed_marker(self):
         """Check the equality oracle against a phase flip and read the search bits."""
         circ = circuit()
-        search = qRegister(circ, size=2)
-        value = qRegister(circ, initialize="10", measured=False)
+        search = qreg(circ, size=2)
+        value = qreg(circ, initialize="10", measured=False)
         marker = qubit(circ, measured=False)
         search.H()
         marker.flipIf(search == value)

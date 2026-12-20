@@ -11,7 +11,7 @@ from qiskit.quantum_info import Operator, Statevector
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from qitker import circuit, qRegister, qubit
+from qitker import circuit, qreg, qubit
 
 
 def run_test(name, test_function) -> None:
@@ -67,7 +67,7 @@ def build_pattern_circuit(initial_value, pattern):
     """Build a deterministic register-pattern condition circuit."""
 
     party = circuit()
-    controls = qRegister(
+    controls = qreg(
         party,
         size=2,
         initialize=initial_value,
@@ -82,8 +82,8 @@ def build_register_equality_circuit(left_value, right_value):
     """Build a deterministic register-equality condition circuit."""
 
     party = circuit()
-    left = qRegister(party, size=2, initialize=left_value)
-    right = qRegister(party, size=2, initialize=right_value)
+    left = qreg(party, size=2, initialize=left_value)
+    right = qreg(party, size=2, initialize=right_value)
     marker = qubit(party)
     marker.flipIf(left == right)
 
@@ -148,12 +148,12 @@ def test_gate_syntax_equivalence() -> None:
 
     for gate_name in gate_names:
         old_party = circuit()
-        old_controls = qRegister(old_party, size=2)
+        old_controls = qreg(old_party, size=2)
         old_marker = qubit(old_party)
         getattr(old_marker, gate_name)(old_controls, where="1x")
 
         new_party = circuit()
-        new_controls = qRegister(new_party, size=2)
+        new_controls = qreg(new_party, size=2)
         new_marker = qubit(new_party)
         getattr(new_marker, gate_name)(new_controls == "1x")
 
@@ -165,14 +165,14 @@ def test_rotation_syntax_equivalence() -> None:
 
     angle = math.pi / 6
     rotation_names = (
-        "rotateXif",
-        "rotateYif",
-        "rotateZif",
+        "rxIf",
+        "ryIf",
+        "rzIf",
     )
 
     for rotation_name in rotation_names:
         old_party = circuit()
-        old_controls = qRegister(old_party, size=2)
+        old_controls = qreg(old_party, size=2)
         old_marker = qubit(old_party)
         getattr(old_marker, rotation_name)(
             old_controls,
@@ -181,7 +181,7 @@ def test_rotation_syntax_equivalence() -> None:
         )
 
         new_party = circuit()
-        new_controls = qRegister(new_party, size=2)
+        new_controls = qreg(new_party, size=2)
         new_marker = qubit(new_party)
         getattr(new_marker, rotation_name)(
             new_controls == "1x",
@@ -213,14 +213,14 @@ def test_register_equality_syntax_equivalence() -> None:
     """Check old and new syntax for coherent register equality."""
 
     old_party = circuit()
-    old_left = qRegister(old_party, size=2)
-    old_right = qRegister(old_party, size=2)
+    old_left = qreg(old_party, size=2)
+    old_right = qreg(old_party, size=2)
     old_marker = qubit(old_party)
     old_marker.flipIf(old_left, where=old_right)
 
     new_party = circuit()
-    new_left = qRegister(new_party, size=2)
-    new_right = qRegister(new_party, size=2)
+    new_left = qreg(new_party, size=2)
+    new_right = qreg(new_party, size=2)
     new_marker = qubit(new_party)
     new_marker.flipIf(new_left == new_right)
 
@@ -233,10 +233,10 @@ def test_ancilla_syntax_equivalence() -> None:
     angle = math.pi / 6
 
     old_party = circuit()
-    old_controls = qRegister(old_party, size=2)
-    old_targets = qRegister(old_party, size=2)
+    old_controls = qreg(old_party, size=2)
+    old_targets = qreg(old_party, size=2)
     old_ancilla = qubit(old_party, measured=False)
-    old_targets.rotateZif(
+    old_targets.rzIf(
         old_controls,
         angle=angle,
         where="1x",
@@ -244,10 +244,10 @@ def test_ancilla_syntax_equivalence() -> None:
     )
 
     new_party = circuit()
-    new_controls = qRegister(new_party, size=2)
-    new_targets = qRegister(new_party, size=2)
+    new_controls = qreg(new_party, size=2)
+    new_targets = qreg(new_party, size=2)
     new_ancilla = qubit(new_party, measured=False)
-    new_targets.rotateZif(
+    new_targets.rzIf(
         new_controls == "1x",
         angle=angle,
         ancilla=new_ancilla,
@@ -260,7 +260,7 @@ def test_validation_errors() -> None:
     """Check malformed symbolic conditions still use existing validation."""
 
     party = circuit()
-    controls = qRegister(party, size=2)
+    controls = qreg(party, size=2)
     marker = qubit(party)
 
     assert_raises(
@@ -279,8 +279,8 @@ def test_validation_errors() -> None:
     )
 
     second_party = circuit()
-    short_register = qRegister(second_party, size=2)
-    long_register = qRegister(second_party, size=3)
+    short_register = qreg(second_party, size=2)
+    long_register = qreg(second_party, size=3)
     second_marker = qubit(second_party)
 
     assert_raises(
@@ -292,7 +292,7 @@ def test_validation_errors() -> None:
     )
 
     foreign_party = circuit()
-    foreign_controls = qRegister(foreign_party, size=2)
+    foreign_controls = qreg(foreign_party, size=2)
 
     assert_raises(
         ValueError,
@@ -305,7 +305,7 @@ def test_hashes_and_indexes() -> None:
     """Check equality overloading preserves identity hashes and indexes."""
 
     party = circuit()
-    controls = qRegister(party, size=2)
+    controls = qreg(party, size=2)
     marker = qubit(party)
 
     assert isinstance(hash(controls), int)

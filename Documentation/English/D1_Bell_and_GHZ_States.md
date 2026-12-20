@@ -23,7 +23,7 @@ The function draws the circuit with `party.draw()` and prints the report returne
 
 ## GHZ state
 
-`GHZ()` groups `n=3` qubits in a `qRegister` and extends the same idea:
+`GHZ()` groups `n=3` qubits in a `qreg` and extends the same idea:
 
 ```python
 entangleGroup[0].mix()

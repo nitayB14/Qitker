@@ -1,4 +1,4 @@
-"""Verify coherent equality comparison between two qRegisters.
+"""Verify coherent equality comparison between two qregs.
 
 The expected circuit explicitly computes bitwise XORs into the reference,
 checks that every XOR is zero, and reverses the computation afterward.
@@ -12,7 +12,7 @@ sys.path.append(str(Path(__file__).resolve().parent.parent.parent))
 from qiskit import QuantumCircuit
 
 from frontend_test_helpers import assert_same_unitary
-from qitker import circuit, qubit, qRegister
+from qitker import circuit, qubit, qreg
 
 
 def build_expected_equality(width):
@@ -41,8 +41,8 @@ def test_register_equality_condition():
     """Compare two- and three-bit Qitker equality with explicit Qiskit circuits."""
     for width in (2, 3):
         circ = circuit()
-        left = qRegister(circ, size=width)
-        right = qRegister(circ, size=width)
+        left = qreg(circ, size=width)
+        right = qreg(circ, size=width)
         target = qubit(circ)
         target.flipIf(left, where=right)
 

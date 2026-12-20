@@ -1,4 +1,4 @@
-"""Verify controlled operations applied to an entire target qRegister.
+"""Verify controlled operations applied to an entire target qreg.
 
 Each register method must apply the requested gate once to every target qubit
 under the same condition, including fixed, phase, and rotation operations.
@@ -14,14 +14,14 @@ from qiskit import QuantumCircuit
 from qiskit.circuit.library import RZGate
 
 from frontend_test_helpers import assert_same_unitary
-from qitker import circuit, qubit, qRegister
+from qitker import circuit, qubit, qreg
 
 
 def test_controlled_register_x_on_zero():
     """Apply X to every target when the control is in state |0>."""
     circ = circuit()
     control = qubit(circ)
-    targets = qRegister(circ, size=3)
+    targets = qreg(circ, size=3)
     targets.flipIf(control, where=0)
 
     expected = QuantumCircuit(4)
@@ -37,13 +37,13 @@ def test_controlled_register_phase_and_rotation():
     """Check controlled Z and RZ across all register targets."""
     cases = (
         ("phaseIf", None, "cz"),
-        ("rotateZif", math.pi / 3, "crz"),
+        ("rzIf", math.pi / 3, "crz"),
     )
 
     for qitker_method, angle, operation_type in cases:
         circ = circuit()
         control = qubit(circ)
-        targets = qRegister(circ, size=3)
+        targets = qreg(circ, size=3)
 
         if angle is None:
             getattr(targets, qitker_method)(control)

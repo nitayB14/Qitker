@@ -14,14 +14,14 @@ sys.path.append(str(Path(__file__).resolve().parent.parent.parent))
 from qiskit import QuantumCircuit
 
 from frontend_test_helpers import assert_same_state
-from qitker import circuit, qubit, qRegister
+from qitker import circuit, qubit, qreg
 
 
 def test_quantum_equality_uncompute():
     """Compare a phase-sensitive register equality with its manual Qiskit form."""
     circ = circuit()
-    left = qRegister(circ, size=2)
-    right = qRegister(circ, size=2)
+    left = qreg(circ, size=2)
+    right = qreg(circ, size=2)
     target = qubit(circ)
 
     left[0].H()

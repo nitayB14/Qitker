@@ -13,7 +13,7 @@ sys.path.append(str(Path(__file__).resolve().parent.parent.parent))
 from qiskit.quantum_info import Statevector
 
 from frontend_test_helpers import export_to_qiskit, to_qitker_bit_order
-from qitker import circuit, qRegister
+from qitker import circuit, qreg
 
 
 def test_qiskit_bit_order():
@@ -22,7 +22,7 @@ def test_qiskit_bit_order():
 
     for expected_qitker_state in qitker_states:
         circ = circuit()
-        qRegister(circ, initialize=expected_qitker_state)
+        qreg(circ, initialize=expected_qitker_state)
 
         qiskit_probabilities = Statevector.from_instruction(
             export_to_qiskit(circ)

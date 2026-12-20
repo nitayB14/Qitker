@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parent.parent.parent))
 
-from qitker import circuit, qubit, qRegister
+from qitker import circuit, qubit, qreg
 
 
 def assert_raises(error_type, message_fragment, operation):
@@ -51,8 +51,8 @@ def test_comparison_validation_errors():
     """Reject malformed, overlapping, and cross-circuit comparisons."""
     circ = circuit()
     other_circuit = circuit()
-    controls = qRegister(circ, size=2)
-    references = qRegister(circ, size=2)
+    controls = qreg(circ, size=2)
+    references = qreg(circ, size=2)
     target = qubit(circ)
     foreign = qubit(other_circuit)
 
@@ -72,7 +72,7 @@ def test_ancilla_validation_errors():
     """Reject an ancilla that is a target or has an unsupported type."""
     circ = circuit()
     control = qubit(circ)
-    targets = qRegister(circ, size=2)
+    targets = qreg(circ, size=2)
 
     assert_raises(
         ValueError,

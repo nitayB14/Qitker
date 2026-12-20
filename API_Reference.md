@@ -10,7 +10,7 @@ This reference introduces Qitker's circuit-building API in a progressive order. 
   - [1.1 Import and conventions](#11-import-and-conventions)
   - [1.2 Circuit — `circuit`](#12-circuit)
   - [1.3 Single qubit — `qubit`](#13-qubit)
-  - [1.4 Qubit register — `qRegister`](#14-qregister)
+  - [1.4 Qubit register — `qreg`](#14-qreg)
   - [1.5 Register access and object information](#15-register-access-and-object-information)
   - [1.6 Bit order](#16-bit-order)
 - [2. Single-qubit gates and rotations](#2-single-qubit-gates-and-rotations)
@@ -21,9 +21,9 @@ This reference introduces Qitker's circuit-building API in a progressive order. 
   - [2.5 Pauli Z — phase flip, `phase`](#25-pauli-z)
   - [2.6 S gate — `halfPhase`](#26-s-gate)
   - [2.7 T gate — `quarterPhase`](#27-t-gate)
-  - [2.8 Rotation about X — RX, `rotateX`](#28-rx)
-  - [2.9 Rotation about Y — RY, `rotateY`](#29-ry)
-  - [2.10 Rotation about Z — RZ, `rotateZ`](#210-rz)
+  - [2.8 Rotation about X — `rx`](#28-rx)
+  - [2.9 Rotation about Y — `ry`](#29-ry)
+  - [2.10 Rotation about Z — `rz`](#210-rz)
   - [2.11 Phase relationships and execution support](#211-phase-relationships-and-execution-support)
 - [3. Circuit and register operations](#3-circuit-and-register-operations)
   - [3.1 Elementwise gates on a register](#31-elementwise-gates-on-a-register)
@@ -75,12 +75,12 @@ This reference introduces Qitker's circuit-building API in a progressive order. 
 ### 1.1 Import and conventions
 
 ```python
-from qitker import circuit, qubit, qRegister
+from qitker import circuit, qubit, qreg
 ```
 
-The names are case-sensitive: `circuit` and `qubit` start with lowercase letters, while `qRegister` contains a capital `R`.
+`qreg` is short for quantum register. The original name, `qRegister`, is an alias for the same class.
 
-A `circuit` owns qubits and records their operations. A `qubit` represents one logical qubit in that circuit. A `qRegister` creates an ordered group of qubits in the same circuit.
+A `circuit` owns qubits and records their operations. A `qubit` represents one logical qubit in that circuit. A `qreg` creates an ordered group of qubits in the same circuit.
 
 Constructing these objects builds the circuit description; it does not run a simulation or sample a result. Gate methods append operations and normally return `None`. For a controlled operation such as `target.flipIf(control)`, the object receiving the method call is the **target**.
 
@@ -155,10 +155,11 @@ $$
 An invalid circuit, a non-integer initializer, or a non-boolean `measured` raises `TypeError`. An integer initializer outside `{0, 1}` raises `ValueError`.
 
 <a id="14-qregister"></a>
+<a id="14-qreg"></a>
 
-### 1.4 Qubit register — `qRegister`
+### 1.4 Qubit register — `qreg`
 
-**Constructor:** `qRegister(quantumCircuit, size=None, initialize=0, measured=True)` → a new `qRegister` object.
+**Constructor:** `qreg(quantumCircuit, size=None, initialize=0, measured=True)` → a new `qreg` object.
 
 | Parameter | Accepted value | Meaning |
 | --- | --- | --- |
@@ -181,12 +182,12 @@ The following are independent construction examples; the bitstrings follow each 
 
 | Construction | Size | Initial bits, from register index 0 onward |
 | --- | --- | --- |
-| `qRegister(network)` | 1 | `0` |
-| `qRegister(network, size=4)` | 4 | `0000` |
-| `qRegister(network, initialize=5)` | 3 | `101` |
-| `qRegister(network, size=4, initialize=5)` | 4 | `0101` |
-| `qRegister(network, initialize="0001")` | 4 | `0001` |
-| `qRegister(network, size=5, initialize="101")` | 5 | `00101` |
+| `qreg(network)` | 1 | `0` |
+| `qreg(network, size=4)` | 4 | `0000` |
+| `qreg(network, initialize=5)` | 3 | `101` |
+| `qreg(network, size=4, initialize=5)` | 4 | `0101` |
+| `qreg(network, initialize="0001")` | 4 | `0001` |
+| `qreg(network, size=5, initialize="101")` | 5 | `00101` |
 
 **Translation to gates.** The constructor allocates each qubit in order and adds X for every `1` in the padded initial bitstring. For `initialize="0101"`, X acts on register positions 1 and 3. This prepares a product basis state; the constructor introduces no entangling gates.
 
@@ -197,7 +198,7 @@ Invalid argument types raise `TypeError`. Negative integers, empty or non-binary
 ```python
 network = circuit()
 prefix = qubit(network)
-register = qRegister(network, initialize="0101")
+register = qreg(network, initialize="0101")
 
 first = register[0]            # The first qubit; circuit index 1.
 last = register[-1]            # The last qubit; circuit index 4.
@@ -212,11 +213,11 @@ for current_qubit in register:
 
 `register[index]` and `getQubit(index)` return the existing `qubit` object. They support ordinary Python list indexing, including negative indices; an out-of-range integer index raises `IndexError`.
 
-A slice returns a Python `list`, not a `qRegister`. Its elements reference the original qubits, so applying a gate to an element affects the original circuit. Slicing, reversing a slice, and concatenating qubit lists add no gates and allocate no qubits. Reversing a list changes the reference order; it does not perform a quantum SWAP or register shift.
+A slice returns a Python `list`, not a `qreg`. Its elements reference the original qubits, so applying a gate to an element affects the original circuit. Slicing, reversing a slice, and concatenating qubit lists add no gates and allocate no qubits. Reversing a list changes the reference order; it does not perform a quantum SWAP or register shift.
 
-`qRegister` supports iteration through indexed access but does not define `len(register)`. Use `len(register[:])` to obtain its size.
+`qreg` supports iteration through indexed access but does not define `len(register)`. Use `len(register[:])` to obtain its size.
 
-| Method | On a `qubit` | On a `qRegister` |
+| Method | On a `qubit` | On a `qreg` |
 | --- | --- | --- |
 | `getIndex()` | Returns its circuit-wide integer index. | Returns a list of circuit-wide indices in register order. |
 | `isToMeasure()` | Returns its boolean measurement flag. | Returns a list of flags, one per qubit. |
@@ -243,7 +244,7 @@ Thus index 0 is the leftmost, most-significant bit of the register's binary repr
 
 ```python
 network = circuit()
-register = qRegister(network, initialize="100")
+register = qreg(network, initialize="100")
 vector = network.execute(backend="statevector")
 print(vector[4])  # (1+0j)
 ```
@@ -256,7 +257,7 @@ Qiskit displays classical bitstrings in reverse classical-index order. When usin
 
 ### 2.1 Gate names and common behavior
 
-Every method in this section exists on both `qubit` and `qRegister`. On a qubit, a call appends one logical gate. On an $n$-qubit register, it appends the same gate to each qubit, implementing $U^{\otimes n}$ on that register. These elementwise operations do not entangle an initially unentangled register.
+Every method in this section exists on both `qubit` and `qreg`. On a qubit, a call appends one logical gate. On an $n$-qubit register, it appends the same gate to each qubit, implementing $U^{\otimes n}$ on that register. These elementwise operations do not entangle an initially unentangled register.
 
 All methods return `None`. Aliases in one row below are alternative names for the same operation; calling several aliases in succession applies the gate several times.
 
@@ -268,17 +269,17 @@ All methods return `None`. Aliases in one row below are alternative names for th
 | Pauli Z / phase-flip gate | `Z()`, `z()`, `phase()` | Z | `qc.z(index)` |
 | S / phase gate | `S()`, `s()`, `halfPhase()` | S | `qc.s(index)` |
 | T / pi-over-eight gate | `T()`, `t()`, `quarterPhase()` | T | `qc.t(index)` |
-| X-axis rotation | `rotateX(angle)`, `RX(angle)` | RX | `qc.rx(angle, index)` |
-| Y-axis rotation | `rotateY(angle)`, `RY(angle)` | RY | `qc.ry(angle, index)` |
-| Z-axis rotation | `rotateZ(angle)`, `RZ(angle)` | RZ | `qc.rz(angle, index)` |
+| X-axis rotation | `rx(angle)`, `rotateX(angle)`, `RX(angle)` | RX | `qc.rx(angle, index)` |
+| Y-axis rotation | `ry(angle)`, `rotateY(angle)`, `RY(angle)` | RY | `qc.ry(angle, index)` |
+| Z-axis rotation | `rz(angle)`, `rotateZ(angle)`, `RZ(angle)` | RZ | `qc.rz(angle, index)` |
 
-Here, `index` is the target's circuit-wide index. These names are case-sensitive: for example, `superPosition` has a capital `P`, and the rotation aliases are `RX`, `RY`, and `RZ`; lowercase `rx`, `ry`, and `rz` are not Qitker methods.
+Here, `index` is the target's circuit-wide index. The lowercase rotation aliases `rx`, `ry`, and `rz` work on both qubits and registers.
 
 All matrices below use the ordered basis $(|0\rangle, |1\rangle)$, with $i^2=-1$. Each short example assumes this setup and is independent of the other examples:
 
 ```python
 import math
-from qitker import circuit, qubit, qRegister
+from qitker import circuit, qubit, qreg
 
 network = circuit()
 q = qubit(network)
@@ -400,7 +401,7 @@ The name `quarterPhase` refers to one quarter of Z's relative phase. The method 
 
 <a id="28-rx"></a>
 
-### 2.8 X-axis rotation — `rotateX(angle)`, `RX(angle)`
+### 2.8 X-axis rotation — `rx(angle)`, `rotateX(angle)`, `RX(angle)`
 
 For a real angle $\theta$ in radians, RX rotates the Bloch vector about the X axis. Qitker requires the `angle` argument and passes it to the exported rotation gate unchanged:
 
@@ -413,14 +414,14 @@ R_X(\theta)=e^{-i\theta X/2}
 $$
 
 ```python
-q.rotateX(angle=math.pi / 2)  # Ideal result: (|0> - i|1>)/sqrt(2).
+q.rx(angle=math.pi / 2)  # Ideal result: (|0> - i|1>)/sqrt(2).
 ```
 
 The call appends an RX operation with the supplied angle. At $\theta=\pi$, $R_X(\pi)=-iX$; it is not exactly the X matrix.
 
 <a id="29-ry"></a>
 
-### 2.9 Y-axis rotation — `rotateY(angle)`, `RY(angle)`
+### 2.9 Y-axis rotation — `ry(angle)`, `rotateY(angle)`, `RY(angle)`
 
 RY rotates the Bloch vector about the Y axis. Its required `angle` argument is in radians:
 
@@ -433,14 +434,14 @@ R_Y(\theta)=e^{-i\theta Y/2}
 $$
 
 ```python
-q.rotateY(math.pi / 2)  # Ideal result: |+> from the initial |0>.
+q.ry(math.pi / 2)  # Ideal result: |+> from the initial |0>.
 ```
 
 The call appends an RY operation. Although $R_Y(\pi/2)$ and H both map $|0\rangle$ to $|+\rangle$, they are different operators: their actions on $|1\rangle$ differ. At $\theta=\pi$, $R_Y(\pi)=-iY$.
 
 <a id="210-rz"></a>
 
-### 2.10 Z-axis rotation — `rotateZ(angle)`, `RZ(angle)`
+### 2.10 Z-axis rotation — `rz(angle)`, `rotateZ(angle)`, `RZ(angle)`
 
 RZ rotates the Bloch vector about the Z axis. Its required `angle` argument is in radians:
 
@@ -454,7 +455,7 @@ $$
 
 ```python
 q.mix()
-q.rotateZ(math.pi / 2)
+q.rz(math.pi / 2)
 # Ideal result: (exp(-i*pi/4)|0> + exp(i*pi/4)|1>)/sqrt(2).
 ```
 
@@ -474,22 +475,22 @@ $$
 
 A global phase multiplying the entire state does not change measurement probabilities. However, turning two gates that differ by a global phase into controlled gates makes that phase relative between control branches. Their controlled versions cannot generally be substituted for one another without a correction.
 
-The frontend records the gate selected by the method name. For example, `halfPhase()` records S, whereas `rotateZ(math.pi / 2)` records RZ with an angle; it does not become an S operation.
+The frontend records the gate selected by the method name. For example, `halfPhase()` records S, whereas `rz(math.pi / 2)` records RZ with an angle; it does not become an S operation.
 
 | Gate family | Anyonic execution | Statevector execution | Qiskit export |
 | --- | --- | --- | --- |
 | H, X, Y, Z, S, T and their aliases | Stored braid sequences, with approximation and possible leakage. | The matrices in sections 2.2–2.7. | As listed in section 2.1. |
 | RX, RY, RZ and their aliases | Unsupported. | The matrices in sections 2.8–2.10 with the supplied angle in radians. | The corresponding rotation with the supplied angle. |
 
-Use `backend="statevector"` to run the rotation examples above in Qitker. Even a special angle such as `rotateX(math.pi)` remains a rotation operation and is not automatically routed to the stored X braid sequence.
+Use `backend="statevector"` to run the rotation examples above in Qitker. Even a special angle such as `rx(math.pi)` remains a rotation operation and is not automatically routed to the stored X braid sequence.
 
 For a register, the same names and angles apply independently to every element:
 
 ```python
 network = circuit()
-register = qRegister(network, size=3)
+register = qreg(network, size=3)
 register.quarterPhase()       # Three T operations: T tensor T tensor T.
-register.rotateY(math.pi / 4) # Three RY(pi/4) operations.
+register.ry(math.pi / 4)      # Three RY(pi/4) operations.
 vector = network.execute(backend="statevector")
 ```
 
@@ -499,13 +500,13 @@ None of the methods in this section accepts `control`, `where`, or `ancilla`. Co
 
 ### 3.1 Elementwise gates on a register
 
-The [single-qubit methods in section 2](#21-gate-names-and-common-behavior) also operate on a whole `qRegister`. A call applies the chosen gate once to every qubit in register order and returns `None`.
+The [single-qubit methods in section 2](#21-gate-names-and-common-behavior) also operate on a whole `qreg`. A call applies the chosen gate once to every qubit in register order and returns `None`.
 
 ```python
-from qitker import circuit, qubit, qRegister
+from qitker import circuit, qubit, qreg
 
 network = circuit()
-register = qRegister(network, size=2)
+register = qreg(network, size=2)
 register.mix()  # Equivalent to register[0].mix(); register[1].mix().
 ```
 
@@ -577,7 +578,7 @@ A non-qubit operand raises `TypeError`. Swapping a qubit with itself or with a q
 
 ### 3.3 Cyclic register shifts — `shiftLeft(amount=1)`, `shiftRight(amount=1)`
 
-These `qRegister` methods rotate the register's quantum contents cyclically and return `None`. Supply an integer `amount`; positive values move in the named direction, and negative values reverse it. The amount is reduced modulo the register size. A zero shift, a whole-register-length shift, or any shift on a one-qubit register adds no gates.
+These `qreg` methods rotate the register's quantum contents cyclically and return `None`. Supply an integer `amount`; positive values move in the named direction, and negative values reverse it. The amount is reduced modulo the register size. A zero shift, a whole-register-length shift, or any shift on a one-qubit register adds no gates.
 
 For three qubits in register order, the left-shift permutation $L$ and right-shift permutation $R$ act as:
 
@@ -610,7 +611,7 @@ Starting independently from `"1001"`, the ideal results are:
 
 ```python
 network = circuit()
-register = qRegister(network, initialize="1001")
+register = qreg(network, initialize="1001")
 register.shiftLeft(1)   # Ideal contents: 0011.
 register.shiftRight(1)  # Restores the ideal contents: 1001.
 ```
@@ -629,7 +630,7 @@ A barrier marks a boundary across the circuit's qubits. It takes no arguments; t
 
 ```python
 network = circuit()
-register = qRegister(network, size=2)
+register = qreg(network, size=2)
 register.mix()
 network.barrier()
 register.flip()
@@ -725,21 +726,21 @@ For each of the five methods, the signatures are:
 
 ```text
 qubit.method(control, where=None)
-qRegister.method(control, where=None, ancilla=None)
+qreg.method(control, where=None, ancilla=None)
 ```
 
 Here, `method` stands for a name in the table, not a literal API method. The uppercase/lowercase aliases accept only `control`; use the `...If` names to supply `where`. A register target exposes the five `...If` methods, but not the `cx`/`CX`-style aliases. Controlled rotations have the separate signatures in [section 4.6](#46-controlled-rotations).
 
 | Argument | Accepted forms | Meaning |
 | --- | --- | --- |
-| `control` | A `qubit`, a non-empty Python list of qubits, a `qRegister`, or a supported equality expression | The controls in the order used by the condition. |
+| `control` | A `qubit`, a non-empty Python list of qubits, a `qreg`, or a supported equality expression | The controls in the order used by the condition. |
 | `where` | `None`, an integer, a pattern string, or quantum comparison operands | Which control values activate the gate. |
 | `ancilla` | `None` or a `qubit`; register targets only | Optional workspace for computing the condition once. |
 
 A register control is expanded into its qubit list. Tuples are not accepted as control lists. With `where=None`, all controls must be `1`; a list means an AND of the controls, not an OR or a sequence of independent gates.
 
 ```python
-from qitker import circuit, qubit, qRegister
+from qitker import circuit, qubit, qreg
 
 network = circuit()
 control = qubit(network)
@@ -806,7 +807,7 @@ Pass several controls to the same method:
 
 ```python
 network = circuit()
-controls = qRegister(network, size=2)
+controls = qreg(network, size=2)
 target = qubit(network)
 target.flipIf(controls)  # CCX / Toffoli: both controls must be 1.
 ```
@@ -872,7 +873,7 @@ For example, this construction:
 
 ```python
 network = circuit()
-controls = qRegister(network, size=3)
+controls = qreg(network, size=3)
 target = qubit(network)
 target.flipIf(controls, where="1x0")
 ```
@@ -922,8 +923,8 @@ For two single-qubit operands and an X target, this is the explicit block matrix
 
 ```python
 network = circuit()
-left = qRegister(network, size=2)
-right = qRegister(network, size=2)
+left = qreg(network, size=2)
+right = qreg(network, size=2)
 target = qubit(network)
 target.flipIf(left == right)
 ```
@@ -948,7 +949,7 @@ The middle call further expands to X on both right-hand qubits, CCX on the targe
 - `left[:] == right[:]` uses Python list equality. For lists or slices, use `target.flipIf(left[:], where=right[:])` instead. Both sides must normalize to lists; a bare qubit must be compared with a bare qubit.
 - Do not supply an explicit `where` alongside an equality expression; this raises `TypeError`.
 
-These expressions are not classical measurement tests. In particular, `if left == right:` does not check quantum values: the current condition object's boolean conversion checks Python operand identity. Do not combine these conditions with Python `and`, `or`, or `not`, chained comparisons, or bitwise `&`/`|`. There is no dedicated API for general logical combinations, `!=`, or ordering comparisons. More complex predicates can be constructed explicitly with flag qubits and reversible gates, as in [EX3](Documentation/English/D3_advanced_grover.md).
+These expressions are not classical measurement tests. In particular, `if left == right:` does not check quantum values: the current condition object's boolean conversion checks Python operand identity. Do not combine these conditions with Python `and`, `or`, or `not`, chained comparisons, or bitwise `&`/`|`. There is no dedicated API for general logical combinations, `!=`, or ordering comparisons. More complex predicates can be constructed explicitly with flag qubits and reversible gates, as in the [Grover oracle in EX3](Documentation/English/D3_advanced_grover.md), which runs on the statevector backend.
 
 <a id="46-controlled-rotations"></a>
 
@@ -956,10 +957,10 @@ These expressions are not classical measurement tests. In particular, `if left =
 
 | Target type | Signatures |
 | --- | --- |
-| `qubit` | `rotateXif(control, angle=0, where=None)`, `rotateYif(control, angle=0, where=None)`, `rotateZif(control, angle=0, where=None)` |
-| `qRegister` | `rotateXif(control, angle, where=None, ancilla=None)`, `rotateYif(control, angle, where=None, ancilla=None)`, `rotateZif(control, angle, where=None, ancilla=None)` |
+| `qubit` | `rxIf(control, angle=0, where=None)`, `ryIf(control, angle=0, where=None)`, `rzIf(control, angle=0, where=None)` |
+| `qreg` | `rxIf(control, angle, where=None, ancilla=None)`, `ryIf(control, angle, where=None, ancilla=None)`, `rzIf(control, angle, where=None, ancilla=None)` |
 
-`if` is lowercase in these names. All return `None`. The angle is in radians and is required for a register target. Although a qubit target defaults to zero, passing the angle explicitly makes the intended operation clear. There are no separate `crx`/`CRX`, `cry`/`CRY`, or `crz`/`CRZ` aliases.
+The original spellings `rotateXif`, `rotateYif`, and `rotateZif` are aliases for `rxIf`, `ryIf`, and `rzIf` respectively. All return `None`. The angle is in radians and is required for a register target. Although a qubit target defaults to zero, passing the angle explicitly makes the intended operation clear. There are no separate `crx`/`CRX`, `cry`/`CRY`, or `crz`/`CRZ` aliases.
 
 For one positive control and the control-first basis of section 4.2, put $c=\cos(\theta/2)$ and $s=\sin(\theta/2)$:
 
@@ -982,9 +983,9 @@ For multiple controls, use $C^n(R_A(\theta))$; for patterns or equality, substit
 import math
 
 network = circuit()
-controls = qRegister(network, size=2)
+controls = qreg(network, size=2)
 target = qubit(network)
-target.rotateZif(controls, angle=math.pi / 3, where="01")
+target.rzIf(controls, angle=math.pi / 3, where="01")
 # Records X on controls[0], a two-control RZ(pi/3), then X on controls[0].
 ```
 
@@ -992,9 +993,9 @@ The statevector backend supports all three controlled rotations. For example, wi
 
 ```python
 network = circuit()
-controls = qRegister(network, initialize="111")
+controls = qreg(network, initialize="111")
 target = qubit(network)
-target.rotateYif(controls, angle=math.pi)
+target.ryIf(controls, angle=math.pi)
 result = network.measure(shots=128, backend="statevector")
 print(result.getCounts())  # {'1111': 128}
 ```
@@ -1007,12 +1008,12 @@ Controlled rotations can also be exported to Qiskit. The anyonic backend does no
 
 ### 4.7 A register as the target
 
-A controlled method on a `qRegister` applies the chosen gate to every target qubit under the same condition. It does not pair target position 0 with control position 0, position 1 with position 1, and so on.
+A controlled method on a `qreg` applies the chosen gate to every target qubit under the same condition. It does not pair target position 0 with control position 0, position 1 with position 1, and so on.
 
 ```python
 network = circuit()
-controls = qRegister(network, size=2)
-targets = qRegister(network, size=3)
+controls = qreg(network, size=2)
+targets = qreg(network, size=3)
 targets.flipIf(controls, where="01")
 ```
 
@@ -1043,8 +1044,8 @@ For a register target, `ancilla` provides one workspace qubit that holds the con
 
 ```python
 network = circuit()
-controls = qRegister(network, size=2)
-targets = qRegister(network, size=3)
+controls = qreg(network, size=2)
+targets = qreg(network, size=3)
 helper = qubit(network, initialize=0, measured=False)
 targets.halfPhaseIf(controls, where="01", ancilla=helper)
 ```
@@ -1073,7 +1074,7 @@ $$
 
 This extends linearly to superpositions. The assisted and direct circuits agree on the subspace where the helper begins in zero; they need not have the same full unitary for arbitrary helper inputs. Beginning with helper state one reverses the activation condition in this construction. An arbitrary helper state can leave unwanted correlations. Exact cleanup describes the ideal circuit; an approximate anyonic implementation can introduce errors and leakage.
 
-To reuse the condition for a rotation, write, for example, `targets.rotateYif(controls, angle=theta, where="01", ancilla=helper)`. An equality expression can likewise replace `control` and `where`, as in `targets.flipIf(left == right, ancilla=helper)`.
+To reuse the condition for a rotation, write, for example, `targets.ryIf(controls, angle=theta, where="01", ancilla=helper)`. An equality expression can likewise replace `control` and `where`, as in `targets.flipIf(left == right, ancilla=helper)`.
 
 **When it helps.** If a conditional gate on one target expands to $B_U$ logical operations, direct application to $m$ targets uses $mB_U$ operations. The assisted path uses $2B_X+m$: two evaluations of the condition into the helper plus one singly controlled U per target. For a static pattern with $z$ zero positions, $B_U=B_X=2z+1$. For equality between disjoint width-$n$ operands, $B_U=B_X=4n+1$. These count recorded logical operations, not primitive Qiskit decompositions, braids, or execution time. An ancilla is therefore not automatically cheaper, especially for simple conditions or small target registers.
 
@@ -1143,10 +1144,10 @@ Pass `"anyons"` or `"statevector"` as the `backend` keyword argument. Names are 
 Each call starts a fresh simulation from the logical all-zero state and applies the recorded operations, including any initialization X gates. Calling `execute()` followed by `measure()` runs the circuit twice. To obtain counts and the final state in one run, call `measure()` and read both from its report.
 
 ```python
-from qitker import circuit, qubit, qRegister
+from qitker import circuit, qubit, qreg
 
 network = circuit()
-data = qRegister(network, size=2)
+data = qreg(network, size=2)
 data[0].mix()
 data[1].flipIf(data[0])
 
@@ -1195,7 +1196,7 @@ The simulator initially decodes full-system outcomes. Qitker then retains only p
 ```python
 helper_network = circuit()
 helper = qubit(helper_network, measured=False)
-qRegister(helper_network, initialize="01")
+qreg(helper_network, initialize="01")
 helper.H()
 
 filtered_result = helper_network.measure(shots=128, backend="statevector")
@@ -1379,7 +1380,7 @@ For both backends, increasing `shots` adds sampling work while the state-space d
 | Non-integer `shots`, or `shots < 1` | `TypeError` or `ValueError`, respectively; validation occurs during sampling, after execution. Pass an ordinary positive integer. |
 | More than 10 total qubits in anyonic execution | `ValueError` from the backend size guard. |
 | More than two controls on a generated gate | `NotImplementedError` during anyonic execution. |
-| RX/RY/RZ operation in anyonic execution, with or without controls | `NotImplementedError`. Use `backend="statevector"` for local rotation support. |
+| RX/RY/RZ operation in anyonic execution with zero, one, or two controls | `ValueError`. Use `backend="statevector"` for local rotation support. |
 | Non-real or non-finite rotation angle in statevector execution | `TypeError` for an angle that is not a real scalar, or `ValueError` for a real angle outside the finite floating-point range. |
 | Statevector amplitude array exceeds the allocation limit | `MemoryError`. |
 | Reading a value before measurement or before result selection | `RuntimeError`. |
@@ -1483,13 +1484,13 @@ This standalone example uses a rotation, exports the circuit, adds measurements,
 
 ```python
 import math
-from qitker import circuit, qRegister
+from qitker import circuit, qreg
 from qiskit import transpile
 from qiskit_aer import Aer
 
 network = circuit()
-data = qRegister(network, size=2)
-data[0].rotateY(math.pi / 3)
+data = qreg(network, size=2)
+data[0].ry(math.pi / 3)
 data[1].flip()
 
 qc = network.exportCircuit("qiskit")
@@ -1556,10 +1557,10 @@ For optional graphical output, `qc.draw(output="mpl")` and `plot_histogram(count
 ```python
 import numpy as np
 from qiskit.quantum_info import Statevector
-from qitker import circuit, qRegister
+from qitker import circuit, qreg
 
 basis_example = circuit()
-qRegister(basis_example, initialize="100")
+qreg(basis_example, initialize="100")
 qitker_vector = basis_example.execute(backend="statevector")
 qc_reference = basis_example.exportCircuit("qiskit")
 qiskit_vector = Statevector.from_instruction(qc_reference).reverse_qargs()
@@ -1586,6 +1587,8 @@ Use `"anyons"` for physical braiding and its report, `"statevector"` for local i
 
 <a id="67-export-errors"></a>
 
+The statevector examples demonstrate [sampling a constrained Grover search](Documentation/English/D3_advanced_grover.md) and [optimizing Sudoku with exact statevector expectations before final sampling](Documentation/English/D4_sudoku3x3.md).
+
 ### 6.7 Export errors and common mistakes
 
 | Situation | Behavior or correction |
@@ -1599,23 +1602,21 @@ Use `"anyons"` for physical braiding and its report, `"statevector"` for local i
 | Adding Qitker gates after export | Re-export to include those gates. Obtain the mapping again if the qubit layout changed. |
 | Using Qitker `getValue()` to read an Aer outcome | Decode the external bitstring as shown above. |
 
-For larger worked examples of this path, see [constrained Grover search](Documentation/English/D3_advanced_grover.md) and [Sudoku with QAOA](Documentation/English/D4_sudoku3x3.md).
-
 ## 7. API index and technical appendix
 
 <a id="71-scope"></a>
 
 ### 7.1 Scope and constructors
 
-This index covers the named methods exposed by `circuit`, `qubit`, `qRegister`, `MeasurementResult`, and `AnyonicReport`, including aliases and construction hooks. It also explains the operation records returned by circuit inspection. Physical-engine classes, research scripts, and general Qiskit APIs are outside this frontend reference.
+This index covers the named methods exposed by `circuit`, `qubit`, `qreg`, `MeasurementResult`, and `AnyonicReport`, including aliases and construction hooks. It also explains the operation records returned by circuit inspection. Physical-engine classes, research scripts, and general Qiskit APIs are outside this frontend reference.
 
-Import the three core classes with `from qitker import circuit, qubit, qRegister`. Signatures below omit Python's implicit `self` argument. Names are case-sensitive. Grouped aliases retain their exact spelling; each listed alias is a separate callable name.
+Import the three core classes with `from qitker import circuit, qubit, qreg`. Signatures below omit Python's implicit `self` argument. Names are case-sensitive. Grouped aliases retain their exact spelling; each listed alias is a separate callable name.
 
 | Constructor | Creates | Reference |
 | --- | --- | --- |
 | `circuit()` | An empty circuit. | [Circuit](#12-circuit) |
 | `qubit(quantumCircuit, initialize=0, measured=True)` | One newly allocated qubit. | [Qubit initialization](#13-qubit) |
-| `qRegister(quantumCircuit, size=None, initialize=0, measured=True)` | An ordered group of newly allocated qubits. | [Register initialization](#14-qregister) |
+| `qreg(quantumCircuit, size=None, initialize=0, measured=True)` | An ordered group of newly allocated qubits. | [Register initialization](#14-qreg) |
 
 Obtain a measurement report through `measure()` rather than constructing one manually. Likewise, normal gate methods create their operation records automatically. Methods beginning with a single underscore are implementation helpers and are not entry points in this reference.
 
@@ -1654,9 +1655,9 @@ Each gate method in this table returns `None`. On a register it acts on every qu
 | `getValue()` | Qubit: selected bit. Register: selected binary value as an integer. | [Selection and values](#53-selection) |
 | `H()`, `h()`, `mix()`, `superPosition()` | Hadamard gate. | [H matrix](#22-hadamard) |
 | `isToMeasure()` | Qubit: boolean flag. Register: list of flags. | [Object information](#15-register-access-and-object-information) |
-| `rotateX(angle)`, `RX(angle)` | X-axis rotation in radians. | [RX matrix](#28-rx) |
-| `rotateY(angle)`, `RY(angle)` | Y-axis rotation in radians. | [RY matrix](#29-ry) |
-| `rotateZ(angle)`, `RZ(angle)` | Z-axis rotation in radians. | [RZ matrix](#210-rz) |
+| `rx(angle)`, `rotateX(angle)`, `RX(angle)` | X-axis rotation in radians. | [RX matrix](#28-rx) |
+| `ry(angle)`, `rotateY(angle)`, `RY(angle)` | Y-axis rotation in radians. | [RY matrix](#29-ry) |
+| `rz(angle)`, `rotateZ(angle)`, `RZ(angle)` | Z-axis rotation in radians. | [RZ matrix](#210-rz) |
 | `S()`, `s()`, `halfPhase()` | S gate; relative phase of pi/2. | [S matrix](#26-s-gate) |
 | `T()`, `t()`, `quarterPhase()` | T / pi-over-eight gate; relative phase of pi/4. | [T matrix](#27-t-gate) |
 | `X()`, `x()`, `flip()` | Pauli-X / bit-flip gate. | [X matrix](#23-pauli-x) |
@@ -1671,16 +1672,16 @@ For a method named by an alias rather than its professional gate name, follow th
 
 These methods return `None`. Their conditions, matrices, and gate expansions are described in [section 4](#4-controlled-gates-and-conditions).
 
-| Gate family | Signature on `qubit` | Signature on `qRegister` |
+| Gate family | Signature on `qubit` | Signature on `qreg` |
 | --- | --- | --- |
 | Controlled X | `flipIf(control, where=None)` | `flipIf(control, where=None, ancilla=None)` |
 | Controlled Y | `flipPhaseIf(control, where=None)` | `flipPhaseIf(control, where=None, ancilla=None)` |
 | Controlled Z | `phaseIf(control, where=None)` | `phaseIf(control, where=None, ancilla=None)` |
 | Controlled S | `halfPhaseIf(control, where=None)` | `halfPhaseIf(control, where=None, ancilla=None)` |
 | Controlled T | `quarterPhaseIf(control, where=None)` | `quarterPhaseIf(control, where=None, ancilla=None)` |
-| Controlled RX | `rotateXif(control, angle=0, where=None)` | `rotateXif(control, angle, where=None, ancilla=None)` |
-| Controlled RY | `rotateYif(control, angle=0, where=None)` | `rotateYif(control, angle, where=None, ancilla=None)` |
-| Controlled RZ | `rotateZif(control, angle=0, where=None)` | `rotateZif(control, angle, where=None, ancilla=None)` |
+| Controlled RX | `rxIf(control, angle=0, where=None)` | `rxIf(control, angle, where=None, ancilla=None)` |
+| Controlled RY | `ryIf(control, angle=0, where=None)` | `ryIf(control, angle, where=None, ancilla=None)` |
+| Controlled RZ | `rzIf(control, angle=0, where=None)` | `rzIf(control, angle, where=None, ancilla=None)` |
 
 The following aliases exist only on a `qubit` target and accept `control` alone:
 
@@ -1701,18 +1702,18 @@ Quick lookup: [multiple controls / Toffoli](#43-multiple-controls), [patterns an
 | Owner | Signature | Return value / purpose | Reference |
 | --- | --- | --- | --- |
 | `qubit` | `swap(control)` | `None`; exchanges quantum contents with another qubit through three CX gates. | [SWAP](#32-swap) |
-| `qRegister` | `getBitstring()` | Selected register value as a binary string. | [Selection and values](#53-selection) |
-| `qRegister` | `getQubit(index)` | Existing qubit at the requested register position. | [Register access](#15-register-access-and-object-information) |
-| `qRegister` | `shiftLeft(amount=1)` | `None`; cyclic left shift of quantum contents. | [Cyclic shifts](#33-cyclic-shifts) |
-| `qRegister` | `shiftRight(amount=1)` | `None`; cyclic right shift of quantum contents. | [Cyclic shifts](#33-cyclic-shifts) |
+| `qreg` | `getBitstring()` | Selected register value as a binary string. | [Selection and values](#53-selection) |
+| `qreg` | `getQubit(index)` | Existing qubit at the requested register position. | [Register access](#15-register-access-and-object-information) |
+| `qreg` | `shiftLeft(amount=1)` | `None`; cyclic left shift of quantum contents. | [Cyclic shifts](#33-cyclic-shifts) |
+| `qreg` | `shiftRight(amount=1)` | `None`; cyclic right shift of quantum contents. | [Cyclic shifts](#33-cyclic-shifts) |
 
 Python syntax reaches additional special methods:
 
 | Syntax | Implementation / behavior | Reference |
 | --- | --- | --- |
-| `register[index]`, `register[start:stop:step]` | `qRegister.__getitem__(key)` returns a qubit or a list of existing qubits. | [Register access](#15-register-access-and-object-information) |
+| `register[index]`, `register[start:stop:step]` | `qreg.__getitem__(key)` returns a qubit or a list of existing qubits. | [Register access](#15-register-access-and-object-information) |
 | `for q in register` | Iteration through indexed access; no separate `__iter__` method is defined. | [Register access](#15-register-access-and-object-information) |
-| `left == right` | `qubit.__eq__(other)` or `qRegister.__eq__(other)` creates an equality condition for supported operand types. | [Equality](#45-equality) |
+| `left == right` | `qubit.__eq__(other)` or `qreg.__eq__(other)` creates an equality condition for supported operand types. | [Equality](#45-equality) |
 | `str(obj)`, `print(obj)` | The core objects' `__str__()` methods provide text metadata. Register string conversion also prints its qubits' metadata. | [Text information](#35-drawing-and-text-information) |
 | `repr(obj)` | The core objects' `__repr__()` methods use their string implementations. | [Text information](#35-drawing-and-text-information) |
 | `str(result)`, `print(result)` | Both report types use `report()` text with ranked outcomes. Use `result.report(debug=True)` for debug output. | [Report API](#54-report) |
@@ -1821,4 +1822,4 @@ Internal dispatch such as `_controlledGate`, `_controlledRotateGate`, and `_sele
 | A drawing prints `None` or omits angles | `draw()` prints and returns `None`; inspect rotation records for angles. | [Text information](#35-drawing-and-text-information) |
 | A failed gate call leaves a partially changed circuit | Construction is not transactional; fix the input and rebuild when needed. | [Validation](#410-validation) |
 
-See the relevant section for errors during [initialization](#14-qregister), [controlled operations](#410-validation), [measurement and selection](#58-errors), or [export](#67-export-errors). The [execution-path comparison](#66-execution-paths) summarizes the two local backends and the Qiskit workflow.
+See the relevant section for errors during [initialization](#14-qreg), [controlled operations](#410-validation), [measurement and selection](#58-errors), or [export](#67-export-errors). The [execution-path comparison](#66-execution-paths) summarizes the two local backends and the Qiskit workflow.

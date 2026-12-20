@@ -10,11 +10,11 @@ This example uses the Quantum Approximate Optimization Algorithm (QAOA) to searc
 . . 3
 ```
 
-Each row and column must contain 1, 2, and 3 without repetitions. This example has no additional box constraints. Qitker builds the circuit, Qiskit Aer samples it, and SciPy optimizes its angles.
+Each row and column must contain 1, 2, and 3 without repetitions. This example has no additional box constraints. Qitker builds and runs the circuit on its statevector backend, and SciPy optimizes its angles.
 
 ## Encode the board
 
-Fixed clues remain classical integers. Each `None` in `BOARD_TEMPLATE` becomes a two-qubit `qRegister`:
+Fixed clues remain classical integers. Each `None` in `BOARD_TEMPLATE` becomes a two-qubit `qreg`:
 
 | Bits | Cell value |
 | --- | --- |
@@ -29,40 +29,30 @@ The six unknown cells use 12 qubits, initialized in superposition with `superPos
 
 Each layer combines two operations:
 
-- **Cost:** encode a phase penalty for each zero-valued cell and each equal pair in a row or column. `applyPenalty()` uses `marker.rotateZif(cell == other, angle=-2 * gamma)`, leaving the marker in `0`.
-- **Mixer:** apply `rotateX(beta)` to every unknown cell's qubits.
+- **Cost:** encode a phase penalty for each zero-valued cell and each equal pair in a row or column. `applyPenalty()` uses `marker.rzIf(cell == other, angle=-2 * gamma)`, leaving the marker in `0`.
+- **Mixer:** apply `rx(beta)` to every unknown cell's qubits.
 
 `ITERATIONS = 5` sets the number of layers. All five share the same two angles, `gamma` and `beta`.
 
 ## Optimize the angles
 
-`optimize()` uses COBYLA to minimize the measured mean number of violations. Each cost evaluation samples 1024 shots; the optimizer is configured for at most 50 evaluations.
+`optimize()` uses COBYLA to minimize the exact expected number of violations, with a budget of 50 evaluations. It scores all 4,096 encoded boards once. `countViolations()` counts zeros and equal pairs, so three equal values in one row contribute three pair violations.
 
-`countViolations()` counts zeros and equal pairs, so three equal values in one row contribute three pair violations. `summarizeCounts()` weights these counts by measurement frequency and also calculates the fraction of valid boards.
-
-The optimization evaluations update the angles; they are separate from the five QAOA layers within each circuit.
+At each evaluation, `execute(backend="statevector")` returns the amplitudes. The code squares their magnitudes and sums over the final marker bit to get one probability per board. The cost is the dot product of those probabilities and the precomputed violations. The displayed success probability sums the probabilities of boards with zero violations. Each evaluation uses five QAOA layers with the current angles.
 
 ## Run and decode measurements
 
-The optimizer varies the rotation angles in the cost and mixer layers. The version 1 anyonic backend does not automatically generate braid sequences for arbitrary requested angles, so this example uses Qiskit export and Aer simulation.
-
-Install Qitker and the example dependencies using the [project instructions](../../README.md#installation), including `requirements.txt`. From the repository root, run:
+Install Qitker from the checkout and install SciPy for optimization. From the repository root, run:
 
 ```powershell
-python -B Examples/EX4_sudoku3x3.py
+python -B -m Examples.EX4_sudoku3x3
 ```
 
-The circuit is exported to Qiskit and sampled in Aer's `qasm_simulator`. The script reverses the returned bitstrings into Qitker order, then decodes pairs of bits into unknown cells in row order, preserving the fixed clues.
-
-This explicit decoding is needed because external Aer execution does not populate a selected Qitker measurement result for `getValue()`. It also does not produce an anyonic fidelity or leakage report.
+After optimizing, the script builds the circuit with the returned angles and uses `sudoku.measure(16000, backend="statevector")` for the final 16,000 shots. Its counts already omit the unmeasured marker. The script decodes consecutive pairs of bits into unknown cells in row order.
 
 ## Read the output
 
-During optimization, the script prints `gamma`, `beta`, mean violations (`cost`), and the observed valid-board fraction (`success`). It then prints the returned angles and samples 16,000 shots.
-
-`TOP_RESULTS = 3` displays the three most frequent boards, with their counts, percentages, and either `valid solution` or the number of violations. Boards are ranked by frequency, so invalid boards can appear. Here, `draw=True` prints boards as text.
-
-The final success probability is the fraction of all final shots with zero violations. Optimization and finite sampling do not guarantee a valid board on every shot or an optimal set of angles.
+During optimization, the script prints `gamma`, `beta`, the exact expected violations (`cost`), and the exact probability of a valid board (`success`). After the final sampling run, `TOP_RESULTS = 3` prints the three most frequent boards with their counts, percentages, and validity. The reported final success probability is the fraction of sampled shots with zero violations.
 
 ## Try it
 

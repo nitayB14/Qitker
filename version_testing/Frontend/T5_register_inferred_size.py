@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parent.parent.parent))
 
-from qitker import circuit, qRegister
+from qitker import circuit, qreg
 
 
 def test_register_inferred_size():
@@ -24,7 +24,7 @@ def test_register_inferred_size():
 
     for initial_value, expected_size in cases:
         circ = circuit()
-        register = qRegister(circ, initialize=initial_value)
+        register = qreg(circ, initialize=initial_value)
 
         assert len(register[::]) == expected_size
         assert circ.getQubitsNumber() == expected_size

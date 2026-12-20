@@ -78,8 +78,8 @@ class execution:
                 )
 
                 raise NotImplementedError(
-                    f"{gate_name} exceeds Qitker V1's 3-qubit gate limit. "
-                    "Export the circuit to use another backend."
+                    f"{gate_name} exceeds the anyonic limit of two controls per gate. "
+                    'Use backend="statevector" for local ideal simulation or export the circuit to Qiskit.'
                 )
 
             self._fusionSystem.addOperationToIdealMatrix(operation)

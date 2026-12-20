@@ -11,13 +11,13 @@ from qiskit.quantum_info import Operator, Statevector
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from qitker import circuit, qRegister, qubit
+from qitker import circuit, qreg, qubit
 
 
 def build_circuit(with_barrier):
     """Build a two-qubit circuit with an optional barrier between H and X."""
     circ = circuit()
-    q = qRegister(circ, size=2)
+    q = qreg(circ, size=2)
     q.H()
     if with_barrier:
         circ.barrier()
@@ -50,7 +50,7 @@ def test_barrier_does_not_change_execution():
 def test_barrier_only():
     """Verify that a barrier alone leaves the initial state unchanged."""
     circ = circuit()
-    qRegister(circ, size=1)
+    qreg(circ, size=1)
     circ.barrier()
 
     circ.execute()

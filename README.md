@@ -1,6 +1,6 @@
 # Qitker
 
-Qitker runs circuits built with `circuit`, `qubit`, and `qRegister` on two backends. The default `anyons` backend simulates Fibonacci anyons in fusion spaces and performs braiding through F- and R-moves. The `statevector` backend applies ideal gate matrices to a NumPy state vector. Circuits can also be exported to Qiskit.
+Qitker runs circuits built with `circuit`, `qubit`, and `qreg` on two backends. The default `anyons` backend simulates Fibonacci anyons in fusion spaces and performs braiding through F- and R-moves. The `statevector` backend applies ideal gate matrices to a NumPy state vector. Circuits can also be exported to Qiskit.
 
 For the complete circuit-building API, see the [API reference](API_Reference.md).
 
@@ -49,7 +49,7 @@ python -m pip install ".[qiskit]"
 
 ### Install from PyPI
 
-The published `1.0.0` release provides anyonic execution and the original reporting API. Use the source installation above for the `backend` argument and `getCounts()`.
+The published `1.0.0` release provides anyonic execution and the original reporting API. It uses `qRegister` for quantum registers. Use the source installation above for `qreg`, the `backend` argument, and `getCounts()`. The source checkout also exports `qRegister` as an alias for `qreg`.
 
 ```powershell
 python -m pip install "qitker==1.0.0"
@@ -64,7 +64,7 @@ python -m pip install "qitker[qiskit]==1.0.0"
 
 ### Install dependencies for examples and plots
 
-For the Aer and plotting examples, install the source checkout and then install the additional dependencies from the repository root.
+Install Matplotlib for advanced Grover (EX3) and SciPy for Sudoku (EX4). To install the dependencies for both examples and the Qiskit Aer walkthrough below, run the following from the repository root.
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -118,17 +118,31 @@ from qitker import circuit, qubit
 
 rotation = circuit()
 q = qubit(rotation)
-q.RY(2 * pi / 3)
+q.ry(2 * pi / 3)
 
 result = rotation.measure(shots=4096, backend="statevector")
 print(result)
+```
+
+Both `qubit` and `qreg` support the controlled rotations `rxIf`, `ryIf`, and `rzIf`. In this example the control starts in `|1⟩`, so `rzIf` rotates the target around Z by π/3. The target starts in superposition, making the relative phase visible in the final amplitudes.
+
+```python
+from math import pi
+from qitker import circuit, qubit
+
+phase = circuit()
+control = qubit(phase, initialize=1)
+target = qubit(phase)
+target.mix()
+target.rzIf(control, angle=pi / 3)
+print(phase.execute(backend="statevector"))
 ```
 
 ### Read measurement results
 
 `print(result)`, `result.report()`, and `result.getPercentage()` display bitstrings from most to least frequent. Equal counts are ordered by increasing binary value. In an anyonic report, sampled `LEAKAGE` appears last and contributes to the total used for percentages.
 
-The rotation example can produce the following results section. Shot counts can vary from run to run.
+The single-qubit `q.ry` example can produce the following results section. Shot counts can vary from run to run.
 
 ```text
 [Results]
@@ -314,15 +328,15 @@ See the [project overview (D0)](Documentation/English/D0_Project_Overview.md) fo
 After installing the example dependencies, run an example from the repository root:
 
 ```powershell
-python -B Examples/EX3_advanced_grover.py
+python -B -X utf8 -m Examples.EX3_advanced_grover
 ```
 
 | Example | Guide | Execution and output |
 | --- | --- | --- |
 | [Bell and GHZ states](Examples/EX1_Bell_State.py) | [D1](Documentation/English/D1_Bell_and_GHZ_States.md) | Qitker anyonic execution, text circuit drawings, and measurement reports |
 | [Simple Grover search](Examples/EX2_simple_grover.py) | [D2](Documentation/English/D2_Simple_Grover.md) | Qitker anyonic execution and text output |
-| [Advanced Grover search](Examples/EX3_advanced_grover.py) | [D3](Documentation/English/D3_advanced_grover.md) | Qiskit Aer simulation, circuit drawing, and a Matplotlib histogram |
-| [Sudoku with QAOA](Examples/EX4_sudoku3x3.py) | [D4](Documentation/English/D4_sudoku3x3.md) | Qiskit Aer simulation and SciPy optimization |
+| [Advanced Grover search](Examples/EX3_advanced_grover.py) | [D3](Documentation/English/D3_advanced_grover.md) | Qitker statevector sampling, a text circuit drawing, and a Matplotlib histogram |
+| [Sudoku with QAOA](Examples/EX4_sudoku3x3.py) | [D4](Documentation/English/D4_sudoku3x3.md) | Exact statevector cost evaluation with SciPy optimization and final statevector sampling |
 
 - [Running all correctness tests and checking benchmark syntax](version_testing/README.md)
 - [Frontend tests](version_testing/Frontend/README.md)

@@ -16,7 +16,7 @@ from qitker.compiler.qubit import qubit, EqualityCondition
 op = operation.operation() #class operation - to add operations to qubit
 
 
-class qRegister:
+class qreg:
     """Represent an ordered group of qubits in one circuit.
 
     Index zero is the leftmost, most-significant bit. Gate methods record
@@ -425,8 +425,7 @@ class qRegister:
     def rotateX(self, angle):
         """Record an X-axis rotation on every register qubit.
 
-        The current anyonic backend cannot execute parameterized rotations;
-        export the circuit to Qiskit for simulation.
+        Use the statevector backend to execute parameterized rotations locally.
 
         Args:
             angle: Rotation angle in radians.
@@ -437,8 +436,7 @@ class qRegister:
     def RX(self, angle):
         """Alias for `rotateX(angle)` on every register qubit.
 
-        The current anyonic backend cannot execute parameterized rotations;
-        export the circuit to Qiskit for simulation.
+        Use the statevector backend to execute parameterized rotations locally.
         """
         self.rotateX(angle)
 
@@ -446,8 +444,7 @@ class qRegister:
     def rotateY(self, angle):
         """Record a Y-axis rotation on every register qubit.
 
-        The current anyonic backend cannot execute parameterized rotations;
-        export the circuit to Qiskit for simulation.
+        Use the statevector backend to execute parameterized rotations locally.
 
         Args:
             angle: Rotation angle in radians.
@@ -458,8 +455,7 @@ class qRegister:
     def RY(self, angle):
         """Alias for `rotateY(angle)` on every register qubit.
 
-        The current anyonic backend cannot execute parameterized rotations;
-        export the circuit to Qiskit for simulation.
+        Use the statevector backend to execute parameterized rotations locally.
         """
         self.rotateY(angle)
 
@@ -467,8 +463,7 @@ class qRegister:
     def rotateZ(self, angle):
         """Record a Z-axis rotation on every register qubit.
 
-        The current anyonic backend cannot execute parameterized rotations;
-        export the circuit to Qiskit for simulation.
+        Use the statevector backend to execute parameterized rotations locally.
 
         Args:
             angle: Rotation angle in radians.
@@ -479,18 +474,21 @@ class qRegister:
     def RZ(self, angle):
         """Alias for `rotateZ(angle)` on every register qubit.
 
-        The current anyonic backend cannot execute parameterized rotations;
-        export the circuit to Qiskit for simulation.
+        Use the statevector backend to execute parameterized rotations locally.
         """
         self.rotateZ(angle)
 
     ######################################################################
-    def rotateXif(self,control, angle, where=None, ancilla=None):
+    rx = rotateX
+    ry = rotateY
+    rz = rotateZ
+
+    def rxIf(self,control, angle, where=None, ancilla=None):
         """Record a conditional X-axis rotation on every register qubit.
 
         `control`, `where`, and `ancilla` follow the rules of `flipIf`.
-        The angle is required and measured in radians. The current anyonic
-        backend cannot execute parameterized rotations; use Qiskit export.
+        The angle is required and measured in radians. Use the statevector
+        backend to execute parameterized rotations locally.
 
         Args:
             control: Shared control condition for every target qubit.
@@ -500,12 +498,11 @@ class qRegister:
         """
         self._controlledRotateGate(control, angle, "RX", where, ancilla)
 
-    def rotateYif(self,control, angle, where=None, ancilla=None):
+    def ryIf(self,control, angle, where=None, ancilla=None):
         """Record a conditional Y-axis rotation on every register qubit.
 
-        `control`, `where`, and `ancilla` follow the rules of `rotateXif`.
-        The current anyonic backend cannot execute parameterized rotations;
-        use Qiskit export.
+        `control`, `where`, and `ancilla` follow the rules of `rxIf`.
+        Use the statevector backend to execute parameterized rotations locally.
 
         Args:
             control: Shared control condition for every target qubit.
@@ -515,12 +512,11 @@ class qRegister:
         """
         self._controlledRotateGate(control, angle, "RY", where, ancilla)
     
-    def rotateZif(self,control, angle, where=None, ancilla=None):
+    def rzIf(self,control, angle, where=None, ancilla=None):
         """Record a conditional Z-axis rotation on every register qubit.
 
-        `control`, `where`, and `ancilla` follow the rules of `rotateXif`.
-        The current anyonic backend cannot execute parameterized rotations;
-        use Qiskit export.
+        `control`, `where`, and `ancilla` follow the rules of `rxIf`.
+        Use the statevector backend to execute parameterized rotations locally.
 
         Args:
             control: Shared control condition for every target qubit.
@@ -531,6 +527,10 @@ class qRegister:
         self._controlledRotateGate(control, angle, "RZ", where, ancilla)
     
     ########################################################################
+
+    rotateXif = rxIf
+    rotateYif = ryIf
+    rotateZif = rzIf
 
     def _controlledRotateGate(self, control, angle, opType, where=None, ancilla=None):
         """Record the same conditional rotation on every target qubit.
@@ -562,11 +562,11 @@ class qRegister:
             # Use the workspace as a single control for every target.
             for regQubit in self._reg:
                 if(opType == "RX"):
-                    regQubit.rotateXif(ancilla, angle)
+                    regQubit.rxIf(ancilla, angle)
                 if(opType == "RY"):
-                    regQubit.rotateYif(ancilla, angle)
+                    regQubit.ryIf(ancilla, angle)
                 if(opType == "RZ"):
-                    regQubit.rotateZif(ancilla, angle)
+                    regQubit.rzIf(ancilla, angle)
                 
             # Restore the workspace by undoing the condition computation.
             ancilla.flipIf(control, where)
@@ -574,11 +574,11 @@ class qRegister:
         elif ancilla is None:
             for regQubit in self._reg:
                 if(opType == "RX"):
-                    regQubit.rotateXif(control, angle, where)
+                    regQubit.rxIf(control, angle, where)
                 if(opType == "RY"):
-                    regQubit.rotateYif(control, angle, where)
+                    regQubit.ryIf(control, angle, where)
                 if(opType == "RZ"):
-                    regQubit.rotateZif(control, angle, where)
+                    regQubit.rzIf(control, angle, where)
                 
         else:
             raise TypeError("ancilla must be a qubit or None")
@@ -607,13 +607,13 @@ class qRegister:
         method such as `flipIf`. Use `is` for Python object identity.
 
         Args:
-            other (qRegister | str | int): Operand to compare against.
+            other (qreg | str | int): Operand to compare against.
 
         Returns:
             EqualityCondition: A deferred gate condition, or NotImplemented
             for an unsupported operand type.
         """
-        if not isinstance(other, (qRegister, str, int)):
+        if not isinstance(other, (qreg, str, int)):
             return NotImplemented
 
         return EqualityCondition(self, other)
@@ -636,3 +636,7 @@ class qRegister:
     def __repr__(self):
         """Return the same description as `__str__`, including its printing."""
         return self.__str__()
+
+
+# Keep the original name available through the legacy module path.
+qRegister = qreg

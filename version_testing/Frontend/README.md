@@ -20,7 +20,7 @@ The tests use deterministic assertions. For exported circuits, they use Qiskit's
 - [T9_h_gate.py](T9_h_gate.py) - Verifies that `H`, `h`, and `superPosition` match Qiskit's Hadamard gate.
 - [T10_pauli_gates.py](T10_pauli_gates.py) - Verifies `X`, `Y`, `Z`, and all their public aliases, including relative phases.
 - [T11_phase_gates.py](T11_phase_gates.py) - Verifies `S`, `T`, `halfPhase`, and `quarterPhase` on a phase-sensitive superposition.
-- [T12_rotation_gates.py](T12_rotation_gates.py) - Verifies `RX`, `RY`, `RZ`, and their aliases for zero, positive, negative, and full-turn angles.
+- [T12_rotation_gates.py](T12_rotation_gates.py) - Compares `rx`, `ry`, `rz` and their uppercase and `rotateX/Y/Z` spellings with Qiskit for zero, positive, negative, and full-turn angles.
 - [T13_register_elementwise_gates.py](T13_register_elementwise_gates.py) - Verifies that a register operation is applied exactly once to every contained qubit.
 - [T14_swap.py](T14_swap.py) - Verifies SWAP on every basis input and on a complex superposition containing relative phase.
 - [T15_register_shifts.py](T15_register_shifts.py) - Verifies cyclic left and right shifts, modulo behavior, and preservation of the register's Python object order.
@@ -32,7 +32,7 @@ The tests use deterministic assertions. For exported circuits, they use Qiskit's
 - [T18_controlled_phase_gates.py](T18_controlled_phase_gates.py) - Verifies controlled-S and controlled-T on phase-sensitive superpositions.
 - [T19_multi_controlled_x.py](T19_multi_controlled_x.py) - Verifies MCX with two, three, and four controls across every possible control input.
 - [T20_multi_controlled_phase_gates.py](T20_multi_controlled_phase_gates.py) - Verifies the complete unitary of multi-controlled Y, Z, S, and T gates.
-- [T21_controlled_rotations.py](T21_controlled_rotations.py) - Verifies controlled-RX, controlled-RY, and controlled-RZ with one to three controls and several angles.
+- [T21_controlled_rotations.py](T21_controlled_rotations.py) - Compares `rxIf`, `ryIf`, and `rzIf` with Qiskit for one to three controls and several angles. Checks the legacy aliases on both `qubit` and `qreg`.
 
 ## Part D - `where` Conditions
 
@@ -56,7 +56,7 @@ The tests use deterministic assertions. For exported circuits, they use Qiskit's
 - [T36_equality_operator.py](T36_equality_operator.py) - Verifies that `==` on qubits and whole registers creates controlled-gate conditions, including register comparisons with bitstring and integer patterns.
 - [T37_equality_condition_syntax.py](T37_equality_condition_syntax.py) - Checks symbolic equality against explicit controls and patterns, including rotations, ancillas, validation, and object identity.
 
-Use `==` with `qubit` or whole `qRegister` objects. Register slices and list literals are Python lists; pass them as separate `control` and `where` arguments instead of comparing them with `==`.
+Use `==` with `qubit` or whole `qreg` objects. Register slices and list literals are Python lists; pass them as separate `control` and `where` arguments instead of comparing them with `==`.
 
 ## Shared Helper
 

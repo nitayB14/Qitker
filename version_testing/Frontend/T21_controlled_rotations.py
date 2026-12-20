@@ -14,15 +14,15 @@ from qiskit import QuantumCircuit
 from qiskit.circuit.library import RXGate, RYGate, RZGate
 
 from frontend_test_helpers import assert_same_unitary
-from qitker import circuit, qubit
+from qitker import circuit, qreg, qubit
 
 
 def test_controlled_rotations():
     """Compare every controlled rotation across control widths and angles."""
     cases = (
-        ("rotateXif", RXGate),
-        ("rotateYif", RYGate),
-        ("rotateZif", RZGate),
+        ("rxIf", RXGate),
+        ("ryIf", RYGate),
+        ("rzIf", RZGate),
     )
     angles = (0, math.pi / 3, -math.pi / 4, math.pi)
 
@@ -44,6 +44,15 @@ def test_controlled_rotations():
                 assert_same_unitary(circ, expected)
 
 
+def test_legacy_rotation_aliases():
+    """Both target types expose the original controlled rotation spellings."""
+    for target_type in (qubit, qreg):
+        assert target_type.rotateXif is target_type.rxIf
+        assert target_type.rotateYif is target_type.ryIf
+        assert target_type.rotateZif is target_type.rzIf
+
+
 if __name__ == "__main__":
+    test_legacy_rotation_aliases()
     test_controlled_rotations()
     print("T21_controlled_rotations: PASS")

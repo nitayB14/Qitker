@@ -10,7 +10,7 @@ from qiskit.circuit.library import RXGate, RYGate, RZGate, SGate, TGate, XGate, 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from qitker import circuit, qRegister
+from qitker import circuit, qreg
 from statevector_test_helpers import assert_matches_qiskit
 
 
@@ -25,17 +25,17 @@ class QiskitControlledGateTests(unittest.TestCase):
             ("phaseIf", ZGate(), ()),
             ("halfPhaseIf", SGate(), ()),
             ("quarterPhaseIf", TGate(), ()),
-            ("rotateXif", RXGate(-0.61), (-0.61,)),
-            ("rotateYif", RYGate(1.27), (1.27,)),
-            ("rotateZif", RZGate(-1.39), (-1.39,)),
-            ("rotateXif", RXGate(2 * np.pi), (2 * np.pi,)),
+            ("rxIf", RXGate(-0.61), (-0.61,)),
+            ("ryIf", RYGate(1.27), (1.27,)),
+            ("rzIf", RZGate(-1.39), (-1.39,)),
+            ("rxIf", RXGate(2 * np.pi), (2 * np.pi,)),
         )
         layouts = (([4], 0), ([0], 4), ([4, 0], 2), ([3, 0, 2], 1), ([4, 1, 0, 3], 2))
         for controls, target in layouts:
             for method, gate, args in cases:
                 with self.subTest(controls=controls, target=target, gate=gate.name, args=args):
                     circ = circuit()
-                    reg = qRegister(circ, size=5)
+                    reg = qreg(circ, size=5)
                     reference = QuantumCircuit(5)
                     for index in controls:
                         reg[index].H()
@@ -52,10 +52,10 @@ class QiskitControlledGateTests(unittest.TestCase):
     def test_zero_controls_wildcards_and_swap(self):
         """Check the zero control, wildcard and swap against Qiskit."""
         circ = circuit()
-        reg = qRegister(circ, size=4)
+        reg = qreg(circ, size=4)
         reg.H()
         reg[0].T()
-        reg[2].rotateYif([reg[3], reg[0], reg[1]], -0.42, where="0x1")
+        reg[2].ryIf([reg[3], reg[0], reg[1]], -0.42, where="0x1")
         reg[0].swap(reg[2])
 
         reference = QuantumCircuit(4)
@@ -72,7 +72,7 @@ class QiskitControlledGateTests(unittest.TestCase):
         for width in (2, 3, 6):
             with self.subTest(width=width):
                 circ = circuit()
-                reg = qRegister(circ, size=width)
+                reg = qreg(circ, size=width)
                 reference = QuantumCircuit(width)
                 reg[0].H()
                 reference.h(0)

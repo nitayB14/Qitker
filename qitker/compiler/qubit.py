@@ -215,7 +215,7 @@ class qubit:
         """Normalize the control and condition for a controlled gate.
 
         An `EqualityCondition` is split into its left and right operands.
-        A `qRegister` supplied as either operand is converted to a list of
+        A `qreg` supplied as either operand is converted to a list of
         qubits. Other values pass through for later validation.
 
         Args:
@@ -229,7 +229,7 @@ class qubit:
             TypeError: If `where` is supplied alongside an equality condition.
         """
 
-        from qitker.compiler.qRegister import qRegister
+        from qitker.compiler.qRegister import qreg
         if isinstance(control, EqualityCondition):
             if where is not None:
                 raise TypeError(
@@ -238,9 +238,9 @@ class qubit:
 
             control, where = control.left, control.right
         
-        if isinstance(control, qRegister):
+        if isinstance(control, qreg):
             control = control[::]
-        if isinstance(where, qRegister):
+        if isinstance(where, qreg):
             where = where[::]
 
         return control, where
@@ -251,7 +251,7 @@ class qubit:
     def flipIf(self, control, where=None):
         """Record an X gate on this qubit when the control condition matches.
 
-        `control` may be a qubit, a list of qubits, a qRegister, or an equality
+        `control` may be a qubit, a list of qubits, a qreg, or an equality
         condition. By default, the gate activates when all controls are 1.
         `where` may instead specify an integer, a pattern of 0, 1, and x
         (where x means "don't care"), or qubits to compare for equality.
@@ -487,8 +487,7 @@ class qubit:
     def rotateX(self, angle):
         """Record a rotation around the X axis.
 
-        The current anyonic backend cannot execute parameterized rotations;
-        export the circuit to Qiskit for simulation.
+        Use the statevector backend to execute parameterized rotations locally.
 
         Args:
             angle: Rotation angle in radians.
@@ -498,8 +497,7 @@ class qubit:
     def RX(self, angle):
         """Record an X-axis rotation, equivalent to `rotateX(angle)`.
 
-        The current anyonic backend cannot execute parameterized rotations;
-        export the circuit to Qiskit for simulation.
+        Use the statevector backend to execute parameterized rotations locally.
         """
         op.apply_rotate_X(self, angle=angle, circuit=self._quantumCircuit)
 
@@ -507,8 +505,7 @@ class qubit:
     def rotateY(self, angle):
         """Record a rotation around the Y axis.
 
-        The current anyonic backend cannot execute parameterized rotations;
-        export the circuit to Qiskit for simulation.
+        Use the statevector backend to execute parameterized rotations locally.
 
         Args:
             angle: Rotation angle in radians.
@@ -518,8 +515,7 @@ class qubit:
     def RY(self, angle):
         """Record a Y-axis rotation, equivalent to `rotateY(angle)`.
 
-        The current anyonic backend cannot execute parameterized rotations;
-        export the circuit to Qiskit for simulation.
+        Use the statevector backend to execute parameterized rotations locally.
         """
         op.apply_rotate_Y(self, angle=angle, circuit=self._quantumCircuit)
 
@@ -527,8 +523,7 @@ class qubit:
     def rotateZ(self, angle):
         """Record a rotation around the Z axis.
 
-        The current anyonic backend cannot execute parameterized rotations;
-        export the circuit to Qiskit for simulation.
+        Use the statevector backend to execute parameterized rotations locally.
 
         Args:
             angle: Rotation angle in radians.
@@ -538,18 +533,20 @@ class qubit:
     def RZ(self, angle):
         """Record a Z-axis rotation, equivalent to `rotateZ(angle)`.
 
-        The current anyonic backend cannot execute parameterized rotations;
-        export the circuit to Qiskit for simulation.
+        Use the statevector backend to execute parameterized rotations locally.
         """
         op.apply_rotate_Z(self, angle=angle, circuit=self._quantumCircuit)
 
     ################################################################
-    def rotateXif(self, control, angle=0, where=None):
+    rx = rotateX
+    ry = rotateY
+    rz = rotateZ
+
+    def rxIf(self, control, angle=0, where=None):
         """Record an X-axis rotation when the control condition matches.
 
         `control` and `where` follow the same rules as in `flipIf`.
-        The current anyonic backend cannot execute parameterized rotations;
-        export the circuit to Qiskit for simulation.
+        Use the statevector backend to execute parameterized rotations locally.
 
         Args:
             control: The qubit or qubits controlling the rotation.
@@ -559,12 +556,11 @@ class qubit:
         control, where = self._checkItems(control, where)
         self._controlledRotateGate(control, angle, "RX", where)
 
-    def rotateYif(self, control, angle=0, where=None):
+    def ryIf(self, control, angle=0, where=None):
         """Record a Y-axis rotation when the control condition matches.
 
         `control` and `where` follow the same rules as in `flipIf`.
-        The current anyonic backend cannot execute parameterized rotations;
-        export the circuit to Qiskit for simulation.
+        Use the statevector backend to execute parameterized rotations locally.
 
         Args:
             control: The qubit or qubits controlling the rotation.
@@ -574,12 +570,11 @@ class qubit:
         control, where = self._checkItems(control, where)
         self._controlledRotateGate(control, angle, "RY", where)
 
-    def rotateZif(self, control, angle=0, where=None):
+    def rzIf(self, control, angle=0, where=None):
         """Record a Z-axis rotation when the control condition matches.
 
         `control` and `where` follow the same rules as in `flipIf`.
-        The current anyonic backend cannot execute parameterized rotations;
-        export the circuit to Qiskit for simulation.
+        Use the statevector backend to execute parameterized rotations locally.
 
         Args:
             control: The qubit or qubits controlling the rotation.
@@ -590,6 +585,10 @@ class qubit:
         self._controlledRotateGate(control, angle, "RZ", where)
 
     #################################################################
+
+    rotateXif = rxIf
+    rotateYif = ryIf
+    rotateZif = rzIf
 
     def _controlledRotateGate(self, control, angle, oType, where=None):
         """Record a rotation under a static condition or qubit comparison.

@@ -173,7 +173,7 @@ class HilbertSpace:
         bitstring, or "LEAKAGE" for indices absent from the logical mapping.
         Logical decoding assumes the basis has a logical classification.
         """
-        if not isinstance(shots, int):
+        if isinstance(shots, bool) or not isinstance(shots, int):
             raise TypeError(
                 "shots must be an integer."
             )
@@ -401,8 +401,8 @@ class HilbertSpace:
 
         if gate_name not in gates.GATE_MATRICES:
             raise ValueError(
-                f"{gate_name} is not supported by the Qitker V1 backend. "
-                "Export the circuit to use another backend."
+                f"The anyonic backend does not support {gate_name}. "
+                'For ideal rotations, use backend="statevector" locally or export the circuit to Qiskit.'
             )
 
         return gates.GATE_MATRICES[gate_name]

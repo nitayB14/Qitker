@@ -12,14 +12,14 @@ sys.path.append(str(Path(__file__).resolve().parent.parent.parent))
 from qiskit.quantum_info import Statevector
 
 from frontend_test_helpers import export_to_qiskit, to_qitker_bit_order
-from qitker import circuit, qRegister
+from qitker import circuit, qreg
 
 
 def test_register_string_initialization():
     """Check that each input string produces the same Qitker-order state."""
     for expected_state in ("0001", "1010", "0000", "1111"):
         circ = circuit()
-        register = qRegister(circ, initialize=expected_state)
+        register = qreg(circ, initialize=expected_state)
 
         probabilities = Statevector.from_instruction(
             export_to_qiskit(circ)

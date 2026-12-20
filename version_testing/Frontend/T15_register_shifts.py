@@ -1,4 +1,4 @@
-"""Verify cyclic left and right shifts of a qRegister.
+"""Verify cyclic left and right shifts of a qreg.
 
 Shifts move quantum states through SWAP gates; they must not reorder the
 Python qubit objects or allocate new qubits in the circuit.
@@ -12,13 +12,13 @@ sys.path.append(str(Path(__file__).resolve().parent.parent.parent))
 from qiskit.quantum_info import Statevector
 
 from frontend_test_helpers import export_to_qiskit, to_qitker_bit_order
-from qitker import circuit, qRegister
+from qitker import circuit, qreg
 
 
 def shifted_state(direction, amount):
     """Apply one Qitker shift and return its deterministic displayed state."""
     circ = circuit()
-    register = qRegister(circ, size=4, initialize="1001")
+    register = qreg(circ, size=4, initialize="1001")
     original_qubits = register[::]
 
     getattr(register, direction)(amount)

@@ -12,7 +12,7 @@ sys.path.append(str(Path(__file__).resolve().parent.parent.parent))
 from qiskit import QuantumCircuit
 
 from frontend_test_helpers import assert_same_unitary
-from qitker import circuit, qubit, qRegister
+from qitker import circuit, qubit, qreg
 
 
 def test_qubit_equality_operator():
@@ -45,8 +45,8 @@ def test_register_equality_operator():
     """Whole-register equality must compute, control, and uncompute."""
     for width in (2, 3):
         circ = circuit()
-        left = qRegister(circ, size=width)
-        right = qRegister(circ, size=width)
+        left = qreg(circ, size=width)
+        right = qreg(circ, size=width)
         target = qubit(circ)
         target.flipIf(left == right)
 
@@ -68,7 +68,7 @@ def test_register_equality_operator():
 def test_register_pattern_equality_operator():
     """Register equality with a string or integer must use the same bit order."""
     string_circ = circuit()
-    string_register = qRegister(string_circ, size=3)
+    string_register = qreg(string_circ, size=3)
     string_target = qubit(string_circ)
     string_target.flipIf(string_register == "1x1")
 
@@ -77,7 +77,7 @@ def test_register_pattern_equality_operator():
     assert_same_unitary(string_circ, string_expected)
 
     integer_circ = circuit()
-    integer_register = qRegister(integer_circ, size=3)
+    integer_register = qreg(integer_circ, size=3)
     integer_target = qubit(integer_circ)
     integer_target.flipIf(integer_register == 5)  # Three-bit pattern 101.
 

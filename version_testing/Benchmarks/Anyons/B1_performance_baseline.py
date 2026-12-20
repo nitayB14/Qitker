@@ -12,7 +12,7 @@ import numpy as np
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from qitker import circuit, qRegister
+from qitker import circuit, qreg
 
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
@@ -90,7 +90,7 @@ def parse_fidelity(value):
 def run_case(qubits_num, gates_num, shots):
     """Run one H-gate benchmark case and return one table row."""
     party = circuit()
-    register = qRegister(party, size=qubits_num)
+    register = qreg(party, size=qubits_num)
 
     for _ in range(gates_num):
         register[0].h()
