@@ -2,7 +2,7 @@
 
 [Example source](../../Examples/EX3_advanced_grover.py)
 
-This example searches 256 pairs of four-bit messages for pairs satisfying three constraints. Qitker builds the Grover circuit, and Qiskit Aer simulates it.
+This example searches 256 pairs of four-bit messages for pairs satisfying three constraints. The example builds and samples the Grover circuit with Qitker.
 
 ## Prepare the registers
 
@@ -18,46 +18,34 @@ The oracle marks pairs where all of these conditions hold:
 | B matches `x0x1` | B's second bit is `0` and its last bit is `1`. |
 | A equals transformed B | Shift B cyclically left by one, then swap its first two qubits. |
 
-In a pattern, `x` accepts either bit value. Two flags record the pattern matches; the third records equality after transforming B:
+In a pattern, `x` accepts either bit value. Two flags record the pattern matches. The third compares A with the qubits of B in the order produced by the shift and swap.
 
 ```python
-message_b.shiftLeft(1)
-message_b[0].swap(message_b[1])
-flag_equal.flipIf(message_a == message_b)
+reordered_b = [message_b[2], message_b[1], message_b[3], message_b[0]]
+flag_equal.flipIf(message_a, where=reordered_b)
 ```
 
-`flag_equal.phaseIf([flag_a, flag_b])` reverses the phase only when all three flags are `1`.
+The reordered list contains references to the original qubits of B. Creating it adds zero circuit gates. `flag_equal.phaseIf([flag_a, flag_b])` reverses the phase only when all three flags are `1`.
 
 ## Restore and repeat
 
-The oracle then undoes the equality check, restores B, and resets the pattern flags. This uncomputation returns the flags to `000` while preserving the phase marking.
+The oracle reverses the three flag computations, returning the flags to `000` and preserving the phase marking.
 
-The diffuser acts on all eight search qubits: `mix()` and `flip()`, a controlled phase, then `flip()` and `mix()` again. `ITERATIONS = 5` repeats the oracle and diffuser five times to amplify matching pairs.
+The diffuser applies `mix()` and `flip()` to all eight search qubits, then a controlled phase, followed by `flip()` and `mix()`. The constraints mark exactly one of 256 pairs. With `ITERATIONS = 12`, the circuit reaches the first amplification peak, with an ideal success probability of about 99.995%.
 
-## Run with Qiskit Aer
+## Run with Qitker's statevector backend
 
-The diffuser's controlled phase has seven controls, exceeding the version 1 anyonic backend's limit of two controls per gate. This example therefore uses Qiskit export and Aer simulation.
-
-Install Qitker and the example dependencies using the [project instructions](../../README.md#installation), including `requirements.txt`. From the repository root, run:
+Install Qitker from the checkout and install Matplotlib for the plot. From the repository root, run:
 
 ```powershell
-python -B Examples/EX3_advanced_grover.py
+python -B -X utf8 -m Examples.EX3_advanced_grover
 ```
 
-The script exports the circuit and adds measurements:
-
-```python
-qc = network.exportCircuit("qiskit")
-qc.measure(*network.getMeasuredLists())
-```
-
-It transpiles the circuit for Aer's `qasm_simulator` and samples `SHOTS = 2048` times. This runs the exported logical circuit, so it does not produce an anyonic fidelity or leakage report.
+The diffuser's phase gate has seven controls, so the example uses Qitker's statevector backend. The script takes 2,048 shots with `vault.measure(SHOTS, backend="statevector")`.
 
 ## Read the output
 
-The script reverses Aer's bitstrings into Qitker's allocation order, `AAAABBBB`. It prints the most frequent pair as separate A and B values, together with its count out of 2048 shots, and displays the circuit and a histogram.
-
-Matching pairs should be amplified, but sampling does not guarantee that every outcome satisfies the constraints. The script selects the most frequent pair without validating it; check it against the three conditions above.
+The measurement result returns bitstrings in allocation order, `AAAABBBB`, and excludes the three flag qubits. The script prints a text circuit diagram and the most frequent pair, expected to be A = `1010` and B = `0011`. It also shows the shot counts in a Matplotlib histogram.
 
 ## Try it
 

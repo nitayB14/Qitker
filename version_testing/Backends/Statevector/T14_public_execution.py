@@ -8,7 +8,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from qitker import circuit, qRegister, qubit
+from qitker import circuit, qreg, qubit
 
 
 class PublicExecutionTests(unittest.TestCase):
@@ -30,8 +30,8 @@ class PublicExecutionTests(unittest.TestCase):
     def test_three_control_rotation_in_circuit_order(self):
         """Apply a controlled X rotation to an interior qubit with no measured bits."""
         circ = circuit()
-        reg = qRegister(circ, initialize="1011", measured=False)
-        reg[1].rotateXif([reg[3], reg[0], reg[2]], np.pi)
+        reg = qreg(circ, initialize="1011", measured=False)
+        reg[1].rxIf([reg[3], reg[0], reg[2]], np.pi)
         expected = np.zeros(16, dtype=complex)
         expected[0b1111] = -1j
         np.testing.assert_allclose(
@@ -41,7 +41,7 @@ class PublicExecutionTests(unittest.TestCase):
     def test_each_run_starts_fresh_and_preserves_earlier_vectors(self):
         """Preserve earlier vectors across repeated runs and circuit edits."""
         circ = circuit()
-        reg = qRegister(circ, initialize="10")
+        reg = qreg(circ, initialize="10")
         first = circ.execute(backend="statevector")
         second = circ.execute(backend="statevector")
         self.assertFalse(np.shares_memory(first, second))

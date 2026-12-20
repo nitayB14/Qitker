@@ -13,14 +13,14 @@ sys.path.append(str(Path(__file__).resolve().parent.parent.parent))
 from qiskit.quantum_info import Statevector
 
 from frontend_test_helpers import export_to_qiskit
-from qitker import circuit, qubit, qRegister
+from qitker import circuit, qubit, qreg
 
 
 def build_register_operation(use_ancilla, operation_name):
     """Build the same logical operation through the direct or ancilla path."""
     circ = circuit()
-    controls = qRegister(circ, size=3)
-    targets = qRegister(circ, size=2, initialize="10")
+    controls = qreg(circ, size=3)
+    targets = qreg(circ, size=2, initialize="10")
     marker = qubit(circ, measured=False)
 
     # Nontrivial superposition checks coherent compute/use/uncompute behavior.
@@ -32,7 +32,7 @@ def build_register_operation(use_ancilla, operation_name):
     if operation_name == "flipIf":
         targets.flipIf(controls, where="1x0", ancilla=ancilla)
     else:
-        targets.rotateZif(
+        targets.rzIf(
             controls,
             math.pi / 4,
             where="1x0",
@@ -44,7 +44,7 @@ def build_register_operation(use_ancilla, operation_name):
 
 def test_controlled_register_with_ancilla():
     """Compare direct and ancilla paths for X and parameterized rotation."""
-    for operation_name in ("flipIf", "rotateZif"):
+    for operation_name in ("flipIf", "rzIf"):
         direct, marker_index = build_register_operation(False, operation_name)
         assisted, _ = build_register_operation(True, operation_name)
 

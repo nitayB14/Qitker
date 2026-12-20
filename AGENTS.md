@@ -2,7 +2,7 @@
 
 ## Project and current scope
 
-Qitker is a Python quantum-circuit project with a Fibonacci-anyon backend. Its public interface centers on circuit, qubit, and qRegister; Qiskit export is supported.
+Qitker is a Python quantum-circuit project with a Fibonacci-anyon backend. Its public interface centers on circuit, qubit, and qreg; Qiskit export is supported.
 
 - The version 1 frontend and Qiskit export interfaces are established. Limit changes there to tests, documentation, and small fixes unless the user explicitly requests a feature.
 - The anyonic backend models computational and leakage states and supports physical cross-qubit braiding, including tested sigma_global(4) behavior. Normal execution also routes logical controlled gates with up to two controls through stored braid sequences. The two-control limit applies to an individual gate, not to the total number of qubits in a circuit.

@@ -8,7 +8,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from qitker import circuit, qRegister, qubit
+from qitker import circuit, qreg, qubit
 from qitker.QuantumMath import gates
 from qitker.backends.statevector.execution import execution
 from qitker.compiler.operations.opClasses import gateOpType
@@ -53,7 +53,7 @@ class OperationTranslationTests(unittest.TestCase):
                 target = qubit(circ, initialize=1)
                 control.H()
                 if name.startswith("R"):
-                    getattr(target, f"rotate{name[1]}if")(control, angle)
+                    getattr(target, f"{name.lower()}If")(control, angle)
                     matrix = getattr(gates, name)(angle)
                 else:
                     getattr(target, "c" + name.lower())(control)
@@ -68,7 +68,7 @@ class OperationTranslationTests(unittest.TestCase):
         for bits, expected in (("1011", "1111"), ("1001", "0011")):
             with self.subTest(bits=bits):
                 circ = circuit()
-                reg = qRegister(circ, initialize=bits)
+                reg = qreg(circ, initialize=bits)
                 reg[1].flipIf([reg[3], reg[0], reg[2]])
                 reg[0].swap(reg[2])
                 self.assert_basis(circ, expected)
@@ -78,7 +78,7 @@ class OperationTranslationTests(unittest.TestCase):
         for bits, result in (("001", "1"), ("011", "1"), ("111", "0"), ("010", "0")):
             with self.subTest(bits=bits):
                 circ = circuit()
-                controls = qRegister(circ, initialize=bits)
+                controls = qreg(circ, initialize=bits)
                 qubit(circ).flipIf(controls, where="0x1")
                 self.assert_basis(circ, bits + result)
 
@@ -87,16 +87,16 @@ class OperationTranslationTests(unittest.TestCase):
         for bits, result in (("10", "1"), ("11", "0")):
             with self.subTest(bits=bits):
                 circ = circuit()
-                left = qRegister(circ, initialize="10")
-                right = qRegister(circ, initialize=bits)
+                left = qreg(circ, initialize="10")
+                right = qreg(circ, initialize=bits)
                 qubit(circ).flipIf(left == right)
                 self.assert_basis(circ, "10" + bits + result)
 
     def test_register_operation_uncomputes_ancilla(self):
         """Return the helper qubit to zero after flipping the register."""
         circ = circuit()
-        controls = qRegister(circ, initialize="11")
-        targets = qRegister(circ, initialize="01")
+        controls = qreg(circ, initialize="11")
+        targets = qreg(circ, initialize="01")
         helper = qubit(circ, measured=False)
         targets.flipIf(controls, ancilla=helper)
         self.assert_basis(circ, "11100")

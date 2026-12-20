@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch, sentinel
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from qitker import circuit, qRegister, qubit
+from qitker import circuit, qreg, qubit
 from qitker.compiler.reporter.measurementResult import MeasurementResult
 
 
@@ -19,7 +19,7 @@ class ResultSelectionTests(unittest.TestCase):
         """Supply two known outcomes for a register with a hidden helper qubit."""
         self.circ = circuit()
         self.helper = qubit(self.circ, measured=False)
-        self.data = qRegister(self.circ, size=2)
+        self.data = qreg(self.circ, size=2)
         execution = Mock(spec_set=["convert", "measure", "build_report"])
         execution.measure.return_value = {"010": 5, "101": 3}
         execution.build_report.side_effect = partial(

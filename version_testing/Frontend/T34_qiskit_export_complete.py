@@ -38,9 +38,9 @@ def build_qitker_circuit():
     q[4].halfPhaseIf(q[3])
     q[0].quarterPhaseIf(q[4])
     q[4].flipIf([q[0], q[1]])
-    q[3].rotateXif(q[0], math.pi / 7)
-    q[2].rotateYif([q[0], q[1]], -math.pi / 6)
-    q[1].rotateZif([q[3], q[4]], math.pi / 8)
+    q[3].rxIf(q[0], math.pi / 7)
+    q[2].ryIf([q[0], q[1]], -math.pi / 6)
+    q[1].rzIf([q[3], q[4]], math.pi / 8)
     circ.barrier()
 
     return circ

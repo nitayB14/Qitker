@@ -9,7 +9,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from qitker import circuit, qRegister, qubit
+from qitker import circuit, qreg, qubit
 from qitker.backends.statevector.execution import execution
 from qitker.compiler.reporter.measurementResult import MeasurementResult
 
@@ -20,7 +20,7 @@ class ExecutionTests(unittest.TestCase):
     def test_initialization_is_applied_once_per_run(self):
         """Apply the recorded initialization gates once in each independent run."""
         circ = circuit()
-        qRegister(circ, initialize="010")
+        qreg(circ, initialize="010")
         run = execution(circ)
         np.testing.assert_array_equal(run.get_state_vector(), [1, 0, 0, 0, 0, 0, 0, 0])
         vector = run.convert()
@@ -52,7 +52,7 @@ class ExecutionTests(unittest.TestCase):
         """Filter the hidden bit in the report and keep the full vector."""
         circ = circuit()
         qubit(circ, initialize=1, measured=False)
-        data = qRegister(circ, initialize="01")
+        data = qreg(circ, initialize="01")
         circ.barrier()
         run = execution(circ)
         run.convert()

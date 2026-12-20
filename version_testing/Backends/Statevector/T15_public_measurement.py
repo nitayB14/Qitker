@@ -9,7 +9,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from qitker import circuit, qRegister, qubit
+from qitker import circuit, qreg, qubit
 from qitker.compiler.reporter.measurementResult import MeasurementResult
 
 
@@ -20,7 +20,7 @@ class PublicMeasurementTests(unittest.TestCase):
         """Rank outcomes after merging counts across the hidden qubit."""
         circ = circuit()
         qubit(circ, measured=False).H()
-        data = qRegister(circ, size=2)
+        data = qreg(circ, size=2)
         data.H()
         # The counts for 011 and 111 combine into the most frequent outcome.
         counts = {"000": 4, "011": 3, "101": 1, "111": 2}
@@ -44,7 +44,7 @@ class PublicMeasurementTests(unittest.TestCase):
         """Read measured bits from the register and keep all amplitudes in the report."""
         circ = circuit()
         helper = qubit(circ, measured=False)
-        data = qRegister(circ, initialize="01")
+        data = qreg(circ, initialize="01")
         helper.H()
         circ.barrier()
         result = circ.measure(64, backend="statevector")
@@ -64,7 +64,7 @@ class PublicMeasurementTests(unittest.TestCase):
     def test_entangled_counts_and_fresh_measurement(self):
         """Sample only GHZ outcomes and expire the selection on the next measurement."""
         circ = circuit()
-        reg = qRegister(circ, size=3)
+        reg = qreg(circ, size=3)
         reg[0].H()
         reg[1].cx(reg[0])
         reg[2].cx(reg[1])

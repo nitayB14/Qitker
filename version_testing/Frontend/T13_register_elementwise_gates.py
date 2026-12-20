@@ -1,4 +1,4 @@
-"""Verify that qRegister operations act once on every contained qubit.
+"""Verify that qreg operations act once on every contained qubit.
 
 The comparison uses asymmetric initial states and phases so missing, repeated,
 or incorrectly ordered applications are visible in the final statevector.
@@ -13,13 +13,13 @@ sys.path.append(str(Path(__file__).resolve().parent.parent.parent))
 from qiskit import QuantumCircuit
 
 from frontend_test_helpers import assert_same_state
-from qitker import circuit, qRegister
+from qitker import circuit, qreg
 
 
 def build_qitker_register(method_name, argument=None):
     """Build one element-wise Qitker register operation."""
     circ = circuit()
-    register = qRegister(circ, size=3, initialize="101")
+    register = qreg(circ, size=3, initialize="101")
 
     if argument is None:
         getattr(register, method_name)()
@@ -51,6 +51,9 @@ def test_register_elementwise_gates():
         ("H", "h", None),
         ("X", "x", None),
         ("Z", "z", None),
+        ("rx", "rx", math.pi / 3),
+        ("ry", "ry", math.pi / 3),
+        ("rz", "rz", math.pi / 3),
         ("rotateY", "ry", math.pi / 3),
     )
 

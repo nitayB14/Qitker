@@ -17,11 +17,11 @@ from qitker import circuit, qubit
 
 
 def test_rotation_gates():
-    """Compare rotateX/Y/Z and RX/RY/RZ with Qiskit."""
+    """Compare all single-qubit rotation spellings with Qiskit."""
     methods = {
-        "rx": ("rotateX", "RX"),
-        "ry": ("rotateY", "RY"),
-        "rz": ("rotateZ", "RZ"),
+        "rx": ("rx", "rotateX", "RX"),
+        "ry": ("ry", "rotateY", "RY"),
+        "rz": ("rz", "rotateZ", "RZ"),
     }
     angles = (0, math.pi / 4, math.pi / 2, math.pi, -math.pi / 3, 2 * math.pi)
 

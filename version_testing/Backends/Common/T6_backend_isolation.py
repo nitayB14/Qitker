@@ -38,7 +38,7 @@ def check_isolated_run():
     sys.addaudithook(block_braid_data)
 
     import numpy as np
-    from qitker import circuit, qRegister, qubit
+    from qitker import circuit, qreg, qubit
     from qitker.QuantumMath import gates
     from qitker.compiler.reporter.measurementResult import MeasurementResult
 
@@ -84,7 +84,7 @@ def check_isolated_run():
     assert gates.X.shape == (2, 2)
     circ = circuit()
     helper = qubit(circ, initialize=1, measured=False)
-    data = qRegister(circ, size=2)
+    data = qreg(circ, size=2)
     data[0].cx(helper)
     circ.barrier()
     data[1].RX(0)

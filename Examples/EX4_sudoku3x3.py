@@ -7,26 +7,21 @@
 
 """Solve a partially filled 3x3 Sudoku with Qitker and hybrid QAOA.
 
-Fixed cells stay classical; each unknown uses a two-qubit qRegister with
+Fixed cells stay classical; each unknown uses a two-qubit qreg with
 01 -> 1, 10 -> 2, 11 -> 3. Penalize 00 and every equal pair in a row or
-column. ITERATIONS sets the number of QAOA layers sharing gamma and beta,
-optimized with COBYLA. TOP_RESULTS selects how many outcomes to reconstruct
-and print as separate boards, ranked by measurement frequency.
-
-Qitker builds the circuit; Qiskit Aer supplies measurement counts. Decode
-those counts explicitly: getValue() requires a selected Qitker measurement
-result, which external Aer execution does not populate.
+column. ITERATIONS sets the number of QAOA layers sharing gamma and beta.
+COBYLA minimizes the exact expected number of violations using Qitker's
+statevector backend. A final sampled run ranks the TOP_RESULTS boards by
+measurement frequency.
 """
 
 import math
-import sys
 from itertools import combinations
 
+import numpy as np
 from scipy.optimize import minimize
-from qiskit import transpile
-from qiskit_aer import Aer
 
-from qitker import circuit, qubit, qRegister
+from qitker import circuit, qubit, qreg
 
 
 BOARD_TEMPLATE = [
@@ -45,14 +40,14 @@ def applyPenalty(cell, other, marker, gamma):
     and remains there; controlled RZ(-2 * gamma) supplies the phase.
     """
 
-    marker.rotateZif(cell == other, angle = -2 * gamma)
+    marker.rzIf(cell == other, angle=-2 * gamma)
 
 
 def applyConstraint(cell1, cell2, marker, gamma):
     """Penalize quantum equality or reject conflicting fixed clues."""
-    if isinstance(cell1, qRegister):
+    if isinstance(cell1, qreg):
         applyPenalty(cell1, cell2, marker, gamma)
-    elif isinstance(cell2, qRegister):
+    elif isinstance(cell2, qreg):
         applyPenalty(cell2, cell1, marker, gamma)
     elif cell1 == cell2:
         raise ValueError("invalid Sudoku: equal fixed values share a row or column")
@@ -61,7 +56,7 @@ def applyConstraint(cell1, cell2, marker, gamma):
 def mixer(quantumCells, beta):
     """Apply RX to both qubits of each unknown cell."""
     for cell in quantumCells:
-        cell.rotateX(beta)
+        cell.rx(beta)
 
 
 def costLayer(cells, quantumCells, marker, gamma):
@@ -74,24 +69,19 @@ def costLayer(cells, quantumCells, marker, gamma):
             applyConstraint(cell1, cell2, marker, gamma)
 
 
-def runCircuit(gamma, beta, shots=2048, draw=False):
-    """Build ITERATIONS QAOA layers with shared gamma and beta and sample in Aer.
-
-    Return counts in Qitker bit order. If draw is True, print the
-    most frequent reconstructed boards.
-    """
-
+def buildCircuit(gamma, beta):
+    """Build ITERATIONS QAOA layers with shared gamma and beta."""
     if isinstance(ITERATIONS, bool) or not isinstance(ITERATIONS, int) or ITERATIONS < 1:
         raise ValueError("ITERATIONS must be a positive integer")
     sudoku = circuit()
     cells = [
-        [value if value is not None else qRegister(sudoku, size=2) for value in row]
+        [value if value is not None else qreg(sudoku, size=2) for value in row]
         for row in BOARD_TEMPLATE
     ]
     marker = qubit(sudoku, measured=False)
 
     quantumCells = [
-        cell for row in cells for cell in row if isinstance(cell, qRegister)
+        cell for row in cells for cell in row if isinstance(cell, qreg)
     ]
 
     for cell in quantumCells:
@@ -101,7 +91,7 @@ def runCircuit(gamma, beta, shots=2048, draw=False):
         costLayer(cells, quantumCells, marker, gamma)
         mixer(quantumCells, beta)
 
-    return parseToQiskit(sudoku, shots, draw)
+    return sudoku
 
 
 def decodeBoard(bitstring):
@@ -128,24 +118,15 @@ def countViolations(bitstring):
     return invalid + duplicates
 
 
-def summarizeCounts(counts):
-    """Return shot-weighted mean violations and probability of a valid board."""
-    weightedViolations = validShots = 0
-    for bitstring, count in counts.items():
-        violations = countViolations(bitstring)
-        weightedViolations += count * violations
-        if violations == 0:
-            validShots += count
-    totalShots = sum(counts.values())
-    return weightedViolations / totalShots, validShots / totalShots
-
-
-def costFunction(params):
-    """Sample the circuit and return its mean violations for optimization."""
+def costFunction(params, violations):
+    """Return the exact mean violations for the given circuit angles."""
     gamma, beta = params
-    averageViolations, successProbability = summarizeCounts(
-        runCircuit(gamma, beta, shots=1024)
-    )
+    sudoku = buildCircuit(gamma, beta)
+    state = sudoku.execute(backend="statevector")
+    # Each row fixes the board bits. Its two columns hold the final marker bit.
+    probabilities = np.sum(np.abs(state.reshape(-1, 2)) ** 2, axis=1)
+    averageViolations = float(probabilities @ violations)
+    successProbability = probabilities[violations == 0].sum()
     print(
         f"gamma={gamma:.4f}, beta={beta:.4f}, "
         f"cost={averageViolations:.4f}, success={successProbability:.4f}"
@@ -155,32 +136,21 @@ def costFunction(params):
 
 def optimize():
     """Optimize the two shared angles with at most 50 COBYLA evaluations."""
+    boardBits = 2 * sum(value is None for row in BOARD_TEMPLATE for value in row)
+    # Match statevector row order and score each encoded board once.
+    violations = np.array([
+        countViolations(format(index, f"0{boardBits}b"))
+        for index in range(1 << boardBits)
+    ])
     result = minimize(
         costFunction,
         x0=[math.pi / 2, math.pi / 4],
+        args=(violations,),
         method="COBYLA",
         bounds=[(0, 2 * math.pi), (0, math.pi)],
         options={"maxiter": 50},
     )
     return result.x
-
-
-def parseToQiskit(sudoku, shots=2048, draw=False):
-    """Export to Qiskit, sample in Aer, and return counts in Qitker bit order.
-
-    If draw is True, print up to TOP_RESULTS reconstructed boards.
-    """
-    qc = sudoku.exportCircuit("qiskit")
-    qc.measure(*sudoku.getMeasuredLists())
-    simulation = Aer.get_backend("qasm_simulator")
-    transpiled = transpile(qc, simulation)
-    counts = simulation.run(transpiled, shots=shots).result().get_counts()
-    # Qiskit displays classical bits in reverse order to Qitker's allocation.
-    counts = {bitstring[::-1]: count for bitstring, count in counts.items()}
-
-    if draw:
-        printBoards(counts, TOP_RESULTS)
-    return counts
 
 
 def printBoards(counts, limit):
@@ -207,8 +177,11 @@ def main():
     bestGamma, bestBeta = optimize()
     print(f"\nBest gamma: {bestGamma}")
     print(f"Best beta: {bestBeta}")
-    counts = runCircuit(bestGamma, bestBeta, shots=16000, draw=True)
-    _, successProbability = summarizeCounts(counts)
+    sudoku = buildCircuit(bestGamma, bestBeta)
+    counts = sudoku.measure(16000, backend="statevector").getCounts()
+    printBoards(counts, TOP_RESULTS)
+    validShots = sum(count for bits, count in counts.items() if countViolations(bits) == 0)
+    successProbability = validShots / sum(counts.values())
     print(f"Final success probability: {successProbability:.2%}")
 
 

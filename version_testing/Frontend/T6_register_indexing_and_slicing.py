@@ -1,4 +1,4 @@
-"""Verify that qRegister indexing and slicing follow normal list order.
+"""Verify that qreg indexing and slicing follow normal list order.
 
 Index 0 is the leftmost Qitker bit. Slices must return references to the
 original qubit objects rather than creating or copying qubits.
@@ -9,13 +9,13 @@ from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parent.parent.parent))
 
-from qitker import circuit, qRegister
+from qitker import circuit, qreg
 
 
 def test_register_indexing_and_slicing():
     """Check positive, negative, forward, and reversed register access."""
     circ = circuit()
-    register = qRegister(circ, size=4, initialize="0001")
+    register = qreg(circ, size=4, initialize="0001")
     all_qubits = register[::]
 
     assert register[0] is all_qubits[0]

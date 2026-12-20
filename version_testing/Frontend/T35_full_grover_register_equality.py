@@ -14,7 +14,7 @@ from qiskit import QuantumCircuit
 from qiskit.quantum_info import Statevector
 
 from frontend_test_helpers import assert_same_state, export_to_qiskit, to_qitker_bit_order
-from qitker import circuit, qubit, qRegister
+from qitker import circuit, qubit, qreg
 
 
 def apply_manual_equality_oracle(expected):
@@ -45,8 +45,8 @@ def apply_manual_equality_oracle(expected):
 def build_grover_circuit():
     """Build the Qitker equality oracle followed by two-qubit diffusion."""
     circ = circuit()
-    search = qRegister(circ, size=2)
-    reference = qRegister(circ, size=2, initialize="10", measured=False)
+    search = qreg(circ, size=2)
+    reference = qreg(circ, size=2, initialize="10", measured=False)
     marker = qubit(circ, measured=False)
 
     search.superPosition()
